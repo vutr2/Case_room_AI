@@ -31,6 +31,10 @@ playwright-report/
 __pycache__/
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
+
+# Streamlit secrets for the labelling app (Handout 2, Bài 18)
+.streamlit/secrets.toml
 
 # misc
 .DS_Store

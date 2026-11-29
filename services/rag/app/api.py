@@ -15,7 +15,8 @@ router = APIRouter(prefix="/v1", dependencies=[Depends(require_service_token)])
 
 def get_resources(request: Request) -> Resources:
     """FastAPI dependency: the one Resources object created in create_app (app.state.resources)."""
-    return request.app.state.resources
+    resources: Resources = request.app.state.resources
+    return resources
 
 
 @router.post("/ingest", status_code=status.HTTP_202_ACCEPTED)

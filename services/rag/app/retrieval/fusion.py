@@ -11,12 +11,12 @@ def rrf[K: Hashable](
     if len(weights) != len(rankings):
         raise ValueError("Weight is different")
 
-    scores = defaultdict(float)
-    best_rank = {}
-    first_seen = {}
+    scores: defaultdict[K, float] = defaultdict(float)
+    best_rank: dict[K, int] = {}
+    first_seen: dict[K, int] = {}
 
     for ranking, w in zip(rankings, weights, strict=True):
-        seen = set()
+        seen: set[K] = set()
         for r, key in enumerate(ranking, start=1):
             if key in seen:
                 continue

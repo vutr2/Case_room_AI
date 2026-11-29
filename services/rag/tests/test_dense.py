@@ -11,6 +11,7 @@ questions below are whole chunk texts, not a sentence taken from inside a chunk.
 import datetime as dt
 import unicodedata
 
+import psycopg
 import pytest
 
 from app.ingest.chunking import chunk_by_section
@@ -31,7 +32,9 @@ REPORT = (
 CHUNKS = chunk_by_section(REPORT, 80)
 
 
-def store(conn, case_room_id: str = "case-1", organization_id: str = "org-1", strategy: str = "section") -> None:
+def store(
+    conn: psycopg.Connection, case_room_id: str = "case-1", organization_id: str = "org-1", strategy: str = "section"
+) -> None:
     document = IngestDocument(
         id="doc-1",
         title="Phiếu giải phẫu bệnh",
@@ -45,7 +48,7 @@ def store(conn, case_room_id: str = "case-1", organization_id: str = "org-1", st
 
 
 @pytest.fixture
-def db(conn):
+def db(conn: psycopg.Connection) -> psycopg.Connection:
     ensure_schema(conn)
     return conn
 
@@ -55,12 +58,12 @@ def embedder() -> FakeEmbedder:
     return FakeEmbedder()
 
 
-def test_the_report_really_has_three_chunks():
+def test_the_report_really_has_three_chunks() -> None:
     # The tests below rely on the second chunk being distinct from the others.
     assert len(CHUNKS) == 3
 
 
-def test_the_chunk_matching_the_question_comes_first(db, embedder):
+def test_the_chunk_matching_the_question_comes_first(db: psycopg.Connection, embedder: FakeEmbedder) -> None:
     store(db)
     second = CHUNKS[1]
 
@@ -73,7 +76,7 @@ def test_the_chunk_matching_the_question_comes_first(db, embedder):
     assert score == pytest.approx(1.0, abs=1e-5)
 
 
-def test_results_go_from_most_to_least_similar(db, embedder):
+def test_results_go_from_most_to_least_similar(db: psycopg.Connection, embedder: FakeEmbedder) -> None:
     store(db)
 
     scores = [score for _, score in dense_ranking(db, embedder, "org-1", "case-1", CHUNKS[0].text, 3, "section")]
@@ -82,7 +85,7 @@ def test_results_go_from_most_to_least_similar(db, embedder):
     assert scores == sorted(scores, reverse=True)
 
 
-def test_the_question_is_embedded_once_with_embed_query(db, embedder):
+def test_the_question_is_embedded_once_with_embed_query(db: psycopg.Connection, embedder: FakeEmbedder) -> None:
     store(db)
 
     dense_ranking(db, embedder, "org-1", "case-1", "HER2", 3, "section")
@@ -91,7 +94,7 @@ def test_the_question_is_embedded_once_with_embed_query(db, embedder):
     assert embedder.calls == [["HER2"]]
 
 
-def test_the_question_is_normalized_before_it_is_embedded(db, embedder):
+def test_the_question_is_normalized_before_it_is_embedded(db: psycopg.Connection, embedder: FakeEmbedder) -> None:
     # The same words typed in decomposed Unicode (NFD), as some keyboards and PDFs produce.
     store(db)
     second = CHUNKS[1]
@@ -105,19 +108,19 @@ def test_the_question_is_normalized_before_it_is_embedded(db, embedder):
     assert results[0][1] == pytest.approx(1.0, abs=1e-5)
 
 
-def test_k_limits_the_number_of_results(db, embedder):
+def test_k_limits_the_number_of_results(db: psycopg.Connection, embedder: FakeEmbedder) -> None:
     store(db)
 
     assert len(dense_ranking(db, embedder, "org-1", "case-1", "HER2", 2, "section")) == 2
 
 
-def test_an_empty_case_returns_an_empty_list(db, embedder):
+def test_an_empty_case_returns_an_empty_list(db: psycopg.Connection, embedder: FakeEmbedder) -> None:
     store(db)
 
     assert dense_ranking(db, embedder, "org-1", "case-without-documents", "HER2", 3, "section") == []
 
 
-def test_only_the_given_case_room_is_searched(db, embedder):
+def test_only_the_given_case_room_is_searched(db: psycopg.Connection, embedder: FakeEmbedder) -> None:
     store(db, case_room_id="case-1")
     store(db, case_room_id="case-2")
 
@@ -127,13 +130,13 @@ def test_only_the_given_case_room_is_searched(db, embedder):
     assert len(results) == 3
 
 
-def test_only_the_given_organization_is_searched(db, embedder):
+def test_only_the_given_organization_is_searched(db: psycopg.Connection, embedder: FakeEmbedder) -> None:
     store(db, organization_id="org-2")
 
     assert dense_ranking(db, embedder, "org-1", "case-1", CHUNKS[1].text, 10, "section") == []
 
 
-def test_only_the_given_strategy_is_searched(db, embedder):
+def test_only_the_given_strategy_is_searched(db: psycopg.Connection, embedder: FakeEmbedder) -> None:
     store(db, strategy="fixed")
 
     assert dense_ranking(db, embedder, "org-1", "case-1", CHUNKS[1].text, 10, "section") == []

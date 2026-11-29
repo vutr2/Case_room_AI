@@ -2,9 +2,13 @@
 
 import hashlib
 from collections.abc import Sequence
+from typing import NoReturn
 
 import numpy as np
+from psycopg_pool import ConnectionPool
 
+from app.config import Settings
+from app.resources import Resources
 from app.text import tokenize
 
 DIM = 1024
@@ -37,7 +41,8 @@ class FakeEmbedder:
         return fake_embed(texts)
 
     def embed_query(self, text: str) -> np.ndarray:
-        return self.embed_documents([text])[0]
+        vector: np.ndarray = self.embed_documents([text])[0]
+        return vector
 
 
 class FakeReranker:
@@ -61,26 +66,28 @@ class FakeReranker:
         return scores
 
 
-class FakeResources:
+class FakeResources(Resources):
     """Stands in for app.resources.Resources: real settings and pool, fake embedder.
 
     Pass `pool=None` for tests that must not touch the database: calling pool() then fails.
     """
 
-    def __init__(self, settings, pool=None, embedder=None) -> None:
-        self.settings = settings
+    def __init__(
+        self, settings: Settings, pool: ConnectionPool | None = None, embedder: FakeEmbedder | None = None
+    ) -> None:
+        super().__init__(settings)  # stores settings (read through the `settings` property) and the lock
         self._pool = pool
-        self._embedder = embedder or FakeEmbedder()
+        self._fake_embedder = embedder or FakeEmbedder()
 
-    def pool(self):
+    def pool(self) -> ConnectionPool:
         if self._pool is None:
             raise AssertionError("this test must not use the database")
         return self._pool
 
     def embedder(self) -> FakeEmbedder:
-        return self._embedder
+        return self._fake_embedder
 
-    def reranker(self):
+    def reranker(self) -> NoReturn:
         raise AssertionError("ingestion must not load the reranker")
 
     def close(self) -> None:

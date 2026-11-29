@@ -7,6 +7,8 @@ opens a real pool.
 
 import threading
 import time
+from collections.abc import Callable
+from typing import Any, Literal
 
 import psycopg
 import pytest
@@ -22,8 +24,8 @@ from .helpers import TOKEN
 THREADS = 8
 
 
-def make_settings(**overrides) -> Settings:
-    values = {"rag_service_token": TOKEN, "rag_database_url": "postgresql://fake/fake"}
+def make_settings(**overrides: Any) -> Settings:
+    values: dict[str, Any] = {"rag_service_token": TOKEN, "rag_database_url": "postgresql://fake/fake"}
     values.update(overrides)
     return Settings(_env_file=None, **values)
 
@@ -38,7 +40,7 @@ class SlowFakePool:
     created: list["SlowFakePool"] = []
     guard = threading.Lock()  # Only protects `created` inside the fake itself.
 
-    def __init__(self, conninfo, **kwargs) -> None:
+    def __init__(self, conninfo: str, **kwargs: Any) -> None:
         time.sleep(0.05)
         self.conninfo = conninfo
         self.kwargs = kwargs
@@ -46,20 +48,24 @@ class SlowFakePool:
         with SlowFakePool.guard:
             SlowFakePool.created.append(self)
 
-    def connection(self):
-        pool = self
-
-        class _Borrowed:
-            def __enter__(self):
-                return pool
-
-            def __exit__(self, *exc):
-                return False
-
-        return _Borrowed()
+    def connection(self) -> "_Borrowed":
+        return _Borrowed(self)
 
     def close(self) -> None:
         self.closed = True
+
+
+class _Borrowed:
+    """What SlowFakePool.connection() returns: a context manager that hands out the pool itself."""
+
+    def __init__(self, pool: SlowFakePool) -> None:
+        self.pool = pool
+
+    def __enter__(self) -> SlowFakePool:
+        return self.pool
+
+    def __exit__(self, *exc: object) -> Literal[False]:
+        return False
 
 
 @pytest.fixture
@@ -71,10 +77,10 @@ def fake_pool(monkeypatch: pytest.MonkeyPatch) -> list[SlowFakePool]:
     return SlowFakePool.created
 
 
-def call_from_threads(fn, count: int = THREADS) -> list:
+def call_from_threads(fn: Callable[[], object], count: int = THREADS) -> list[object]:
     """Call fn() from `count` threads released at the same instant; return every result."""
     barrier = threading.Barrier(count)
-    results: list = [None] * count
+    results: list[object] = [None] * count
     errors: list[BaseException] = []
 
     def worker(index: int) -> None:
@@ -97,13 +103,13 @@ def call_from_threads(fn, count: int = THREADS) -> list:
 # --- pool() -----------------------------------------------------------------
 
 
-def test_pool_is_not_created_until_first_use(fake_pool) -> None:
+def test_pool_is_not_created_until_first_use(fake_pool: list[SlowFakePool]) -> None:
     Resources(make_settings())
 
     assert fake_pool == []
 
 
-def test_pool_is_created_once_and_reused(fake_pool) -> None:
+def test_pool_is_created_once_and_reused(fake_pool: list[SlowFakePool]) -> None:
     resources = Resources(make_settings())
 
     first = resources.pool()
@@ -113,7 +119,7 @@ def test_pool_is_created_once_and_reused(fake_pool) -> None:
     assert len(fake_pool) == 1
 
 
-def test_pool_uses_the_database_url_and_registers_vector(fake_pool) -> None:
+def test_pool_uses_the_database_url_and_registers_vector(fake_pool: list[SlowFakePool]) -> None:
     Resources(make_settings(rag_database_url="postgresql://u:p@db:5433/rag")).pool()
 
     (pool,) = fake_pool
@@ -121,7 +127,7 @@ def test_pool_uses_the_database_url_and_registers_vector(fake_pool) -> None:
     assert pool.kwargs["configure"] is resources_module.register_vector
 
 
-def test_threads_calling_pool_together_create_exactly_one_pool(fake_pool) -> None:
+def test_threads_calling_pool_together_create_exactly_one_pool(fake_pool: list[SlowFakePool]) -> None:
     resources = Resources(make_settings())
 
     results = call_from_threads(resources.pool)
@@ -130,8 +136,10 @@ def test_threads_calling_pool_together_create_exactly_one_pool(fake_pool) -> Non
     assert all(result is fake_pool[0] for result in results)
 
 
-def test_pool_runs_ensure_schema_once_even_with_many_threads(fake_pool, monkeypatch) -> None:
-    calls = []
+def test_pool_runs_ensure_schema_once_even_with_many_threads(
+    fake_pool: list[SlowFakePool], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[object] = []
     monkeypatch.setattr(resources_module, "ensure_schema", calls.append)
     resources = Resources(make_settings())
 
@@ -141,7 +149,7 @@ def test_pool_runs_ensure_schema_once_even_with_many_threads(fake_pool, monkeypa
     assert calls == [fake_pool[0]]
 
 
-def test_pool_without_database_url_raises(fake_pool) -> None:
+def test_pool_without_database_url_raises(fake_pool: list[SlowFakePool]) -> None:
     resources = Resources(make_settings(rag_database_url=None))
 
     with pytest.raises(RuntimeError, match="RAG_DATABASE_URL"):
@@ -149,8 +157,10 @@ def test_pool_without_database_url_raises(fake_pool) -> None:
     assert fake_pool == []
 
 
-def test_pool_is_not_kept_when_ensure_schema_fails(fake_pool, monkeypatch) -> None:
-    def broken_schema(conn) -> None:
+def test_pool_is_not_kept_when_ensure_schema_fails(
+    fake_pool: list[SlowFakePool], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken_schema(conn: psycopg.Connection) -> None:
         raise psycopg.OperationalError("database is down")
 
     monkeypatch.setattr(resources_module, "ensure_schema", broken_schema)
@@ -161,10 +171,11 @@ def test_pool_is_not_kept_when_ensure_schema_fails(fake_pool, monkeypatch) -> No
 
     # Nothing half-made is cached: the next call tries again from scratch.
     monkeypatch.setattr(resources_module, "ensure_schema", lambda conn: None)
-    assert resources.pool() is fake_pool[1]
+    pool: object = resources.pool()  # a SlowFakePool at runtime, typed as ConnectionPool
+    assert pool is fake_pool[1]
 
 
-def test_a_failed_pool_does_not_leave_the_lock_held(fake_pool) -> None:
+def test_a_failed_pool_does_not_leave_the_lock_held(fake_pool: list[SlowFakePool]) -> None:
     resources = Resources(make_settings(rag_database_url=None))
 
     with pytest.raises(RuntimeError):
@@ -175,7 +186,7 @@ def test_a_failed_pool_does_not_leave_the_lock_held(fake_pool) -> None:
     resources._lock.release()
 
 
-def test_close_closes_the_pool_and_allows_a_new_one(fake_pool) -> None:
+def test_close_closes_the_pool_and_allows_a_new_one(fake_pool: list[SlowFakePool]) -> None:
     resources = Resources(make_settings())
     first = resources.pool()
 
@@ -186,7 +197,7 @@ def test_close_closes_the_pool_and_allows_a_new_one(fake_pool) -> None:
     assert len(fake_pool) == 2
 
 
-def test_close_without_a_pool_does_nothing(fake_pool) -> None:
+def test_close_without_a_pool_does_nothing(fake_pool: list[SlowFakePool]) -> None:
     Resources(make_settings()).close()
 
     assert fake_pool == []
@@ -216,17 +227,18 @@ def fake_embedder_class(monkeypatch: pytest.MonkeyPatch) -> list[SlowFakeEmbedde
     return SlowFakeEmbedder.created
 
 
-def test_embedder_is_created_once_with_the_configured_model(fake_embedder_class) -> None:
+def test_embedder_is_created_once_with_the_configured_model(fake_embedder_class: list[SlowFakeEmbedder]) -> None:
     resources = Resources(make_settings(embedding_model="some/model", model_device="cpu"))
 
     first = resources.embedder()
 
     assert resources.embedder() is first
+    assert isinstance(first, SlowFakeEmbedder)
     assert (first.model_name, first.device) == ("some/model", "cpu")
     assert len(fake_embedder_class) == 1
 
 
-def test_threads_calling_embedder_together_load_the_model_once(fake_embedder_class) -> None:
+def test_threads_calling_embedder_together_load_the_model_once(fake_embedder_class: list[SlowFakeEmbedder]) -> None:
     resources = Resources(make_settings())
 
     results = call_from_threads(resources.embedder)
@@ -260,7 +272,9 @@ def test_real_pool_creates_the_chunks_table(db_url: str, db_schema: str) -> None
 # --- with_settings -------------------------------------------------------------------
 
 
-def test_with_settings_shares_the_pool_and_loaded_models(fake_pool, fake_embedder_class) -> None:
+def test_with_settings_shares_the_pool_and_loaded_models(
+    fake_pool: list[SlowFakePool], fake_embedder_class: list[SlowFakeEmbedder]
+) -> None:
     base = Resources(make_settings())
     pool, embedder = base.pool(), base.embedder()
 
@@ -274,7 +288,7 @@ def test_with_settings_shares_the_pool_and_loaded_models(fake_pool, fake_embedde
     assert len(fake_embedder_class) == 1
 
 
-def test_with_settings_leaves_the_original_settings_alone(fake_pool) -> None:
+def test_with_settings_leaves_the_original_settings_alone(fake_pool: list[SlowFakePool]) -> None:
     base = Resources(make_settings(retrieval_mode="hybrid"))
 
     base.with_settings(make_settings(retrieval_mode="dense"))
@@ -291,7 +305,9 @@ def test_with_settings_leaves_the_original_settings_alone(fake_pool) -> None:
         {"model_device": "cpu"},
     ],
 )
-def test_with_settings_refuses_a_different_database_or_model(fake_pool, change) -> None:
+def test_with_settings_refuses_a_different_database_or_model(
+    fake_pool: list[SlowFakePool], change: dict[str, str]
+) -> None:
     base = Resources(make_settings())
 
     with pytest.raises(ValueError, match="with_settings cannot change"):

@@ -40,9 +40,10 @@ class SentenceTransformerEmbedder:
         from sentence_transformers import SentenceTransformer
 
         self._model = SentenceTransformer(model_name, device=device)
-        self.dim = self._model.get_embedding_dimension()
-        if self.dim != DIMENSION:
-            raise ValueError(f"{model_name} gives {self.dim}-dimension vectors; the store needs {DIMENSION}")
+        dim = self._model.get_embedding_dimension()
+        if dim is None or dim != DIMENSION:
+            raise ValueError(f"{model_name} gives {dim}-dimension vectors; the store needs {DIMENSION}")
+        self.dim: int = dim
         # bge-m3 accepts 8192 tokens; chunks are far shorter, so cap the memory a stray long text can take.
         self._model.max_seq_length = max_seq_length
         self._batch_size = batch_size
@@ -66,4 +67,5 @@ class SentenceTransformerEmbedder:
     def embed_query(self, text: str) -> np.ndarray:
         """Embed one search question; see Embedder.embed_query."""
         # bge-m3 needs no "query: " prefix; e5-style models would, which is why this is a separate method.
-        return self.embed_documents([text])[0]
+        vector: np.ndarray = self.embed_documents([text])[0]
+        return vector

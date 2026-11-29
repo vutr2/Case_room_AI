@@ -1,0 +1,12 @@
+# HER2-positive early breast cancer: neoadjuvant therapy (synthetic summary)
+
+> Synthetic summary written for the CaseRoom project. Not clinical advice.  |  [eviQ · TCHP](https://www.eviq.org.au/medical-oncology/breast/neoadjuvant-adjuvant/3736-breast-neoadjuvant-tchp-docetaxel-carboplati)
+
+## Who enters the pathway
+This pathway covers adults with stage II–III invasive breast cancer whose tumor is HER2+ by IHC 3+ or a final amplified ISH interpretation. Record the breast and regional nodal stage before systemic therapy. Breast imaging gives the baseline extent of disease, and core biopsy establishes histology, ER and PR status. A HER2- (HER2-negative) result on the final report excludes this particular regimen. IHC 2+ alone leaves the decision open until reflex testing is complete. ER+ disease can also be HER2+ and may require endocrine treatment later. Document the reason for giving treatment before surgery, such as improving the chance of breast conservation or assessing response in involved nodes.
+
+## Baseline workup and six-cycle TCHP schedule
+Before the first infusion, obtain a blood count, renal and liver tests and a baseline echocardiogram with LVEF. Mark the breast tumor and clip a biopsy-proven positive axillary node when targeted retrieval is planned. Review fertility goals, pregnancy potential, vascular access and the fever contact number. TCHP combines docetaxel, carboplatin, trastuzumab and pertuzumab. The example course schedules 6 cycles, one cycle every 21 days. Before each cycle, review blood counts, diarrhea, neuropathy, hydration and any change in cardiac symptoms. A planned first-cycle date describes an appointment. Use the infusion administration record to establish which drugs were actually given and on what date.
+
+## Surgery and interpretation of response
+After neoadjuvant therapy, reassess the breast and axilla and bring the findings back to the surgical team. A mass can disappear on examination while microscopic disease persists. Surgery samples the original tumor bed and the relevant nodes, including the marked node when feasible. A pathologic complete response in this pathway means no residual invasive cancer in breast or sampled nodes, recorded as ypT0/is ypN0. Report residual in situ disease separately. Residual invasive disease changes the postoperative HER2-directed treatment discussion. Use the signed surgical pathology report to determine the response, and record postoperative systemic therapy and radiation decisions under their own dates.

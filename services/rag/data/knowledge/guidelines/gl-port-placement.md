@@ -1,0 +1,12 @@
+# Implanted venous port for systemic cancer therapy (synthetic summary)
+
+> Synthetic summary written for the CaseRoom project. Not clinical advice.  |  [eviQ · central venous access](https://www.eviq.org.au/clinical-resources/administration-of-anti-cancer-drugs/1127-administration-of-anti-cancer-drugs-central)
+
+## Indications and preprocedure assessment
+An implanted venous port can provide repeated access for intravenous cancer treatment, blood sampling and regimens that are difficult to give through peripheral veins. Clarify the expected duration and type of infusion, condition of the veins and patient preference before arranging placement. Review allergies, active infection, bleeding history, platelet count when indicated and antithrombotic treatment. Prior chest surgery, radiation, a pacemaker or venous thrombosis can influence the side and route. A port referral records an intention. Before scheduling the first infusion through the device, obtain the placement record and confirmation that the port has been cleared for use.
+
+## Device identification and access
+The procedure record identifies the device, side, vein, catheter tip position and any complication. Confirm tip position by the locally approved method and document whether the line is available for immediate use. Trained staff access the reservoir with a noncoring needle using sterile technique. Before administering a vesicant, check for blood return and easy flushing and inspect the site for swelling, pain or leakage. Document blood return as present (+) or absent (-). No blood return requires assessment even if saline enters easily. Avoid forceful flushing. If extravasation is suspected, stop the infusion, leave access in place for assessment or aspiration, and follow the drug-specific extravasation procedure.
+
+## Teaching and early complications
+Explain what the incision and port site should look like during recovery, how dressings will be managed and which team to contact after hours. New redness, drainage, fever, chills during infusion or tenderness along the catheter warrants prompt review. New unilateral neck or arm swelling raises concern for venous thrombosis. Sudden breathlessness or chest pain after placement needs urgent assessment. At each treatment visit, record site appearance, patency and any access problem. For a 48-hour ambulatory infusion, for example, confirm the disconnect appointment and what to do if the dressing lifts or the pump alarms before that visit.

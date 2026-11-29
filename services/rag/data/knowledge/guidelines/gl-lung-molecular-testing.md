@@ -1,0 +1,12 @@
+# Molecular testing and PD-L1 before systemic therapy for NSCLC (synthetic summary)
+
+> Synthetic summary written for the CaseRoom project. Not clinical advice.  |  [CAP · molecular testing](https://documents.cap.org/documents/2018-lung-update-faqs.pdf) · [NCI · NSCLC](https://www.cancer.gov/types/lung/hp/non-small-cell-lung-treatment-pdq)
+
+## Tissue selection and initial orders
+For advanced nonsquamous non-small cell lung cancer (NSCLC), request broad molecular profiling and PD-L1 immunohistochemistry early enough to guide first-line treatment. In selected operable disease, driver results also influence perioperative choices. Distinguish the primary lung biopsy, a sampled lymph node and a plasma specimen, and record how much tissue is available. Ask pathology to reserve material for molecular testing. A small EBUS sample may confirm adenocarcinoma yet contain insufficient tumor for a complete panel. In the staging meeting, name the outstanding tests and assign responsibility for reviewing the final report before the treatment decision is recorded.
+
+## How to read EGFR, ALK and PD-L1
+Report the specific EGFR variant, such as an exon 19 deletion or exon 21 L858R, and the assay used to identify it. Record ALK rearrangement or fusion status separately. For PD-L1, record the tumor proportion score (TPS) as a percentage and check that the specimen was adequate. A TPS of 50% describes staining in tumor cells. It does not establish whether EGFR or ALK is positive. Other actionable alterations may be found on a broad panel. A negative result from a narrow assay applies only to the variants and specimen that were actually examined. Quote the assay name and identify any exon or fusion outside its validated coverage.
+
+## Plasma testing, missing results and release
+Plasma circulating tumor DNA can shorten the wait for an actionable result or help when tissue is limited. A negative plasma result can occur when the tumor sheds little DNA. Pursue tissue-based profiling if feasible when plasma testing finds no actionable driver. Keep “pending,” “assay failed,” and “no variant detected” as separate states. ALK+ denotes a positive finding for the tested ALK alteration. ALK- denotes a negative finding for that assay alone. Before selecting first-line treatment, review the signed molecular findings alongside histology, stage, symptoms and PD-L1. If an urgent decision precedes complete testing, document the reason and a date for reviewing any outstanding laboratory addendum.

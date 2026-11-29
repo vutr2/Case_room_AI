@@ -1,0 +1,12 @@
+# Axillary staging before and after neoadjuvant breast therapy (synthetic summary)
+
+> Synthetic summary written for the CaseRoom project. Not clinical advice.  |  [ASBrS · axillary management](https://www.breastsurgeons.org/docs/statements/asbrs-management-of-the-axilla-2026-02-24.pdf)
+
+## Baseline ultrasound, biopsy and clip
+Examine the axilla before neoadjuvant treatment and describe any suspicious nodes on ultrasound. When a node is sampled, record the side, anatomic level, specimen identifier and pathology result. If metastasis is confirmed and targeted retrieval is planned, place a clip in the biopsied node before the first treatment cycle. When a clip was placed at the biopsy visit, document its position and link it to the positive specimen. A suspicious ultrasound alone does not establish pathologic node positivity. Preserve both the baseline clinical nodal stage and the later response, since a node that appears normal after treatment may still harbor disease.
+
+## Sentinel mapping and targeted retrieval
+In a patient initially clinically node negative, sentinel lymph node biopsy is an approach to regional staging at definitive surgery. For a selected patient with biopsy-proven cN1 disease who becomes clinically node negative after systemic treatment, targeted axillary dissection combines removal of the marked node with sentinel node biopsy. Dual-tracer mapping and retrieval of at least 3 sentinel nodes when feasible help reduce false-negative sampling in this setting. The marked node may sit outside the mapped sentinel nodes. Identify it separately if needed, and verify clip retrieval using specimen imaging or another documented localization method before closing the operative report.
+
+## Reporting results and unresolved findings
+Record the number of sentinel nodes removed, the number positive, whether the clip was found and whether treatment effect was present. SLN+ means tumor was detected in a sentinel node. SLN- means no tumor was detected in the sentinel nodes examined. An unretrieved clip leaves uncertainty about the originally positive node even if all retrieved sentinel nodes are negative. Persistent clinically suspicious nodes, failed mapping, residual nodal disease or an unaccounted-for marker warrant discussion of further axillary treatment. Surgical and radiation teams use the initial stage and final pathology together. Record a negative biopsy in its own specimen and time point to avoid overwriting the baseline positive result.

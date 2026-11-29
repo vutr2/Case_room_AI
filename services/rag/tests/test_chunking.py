@@ -6,6 +6,7 @@ import pytest
 from app.ingest.chunking import (
     _group,
     _hard_cut,
+    _is_heading_only,
     _last_space,
     _paragraphs,
     _pieces,
@@ -525,3 +526,85 @@ def test_markdown_sections_become_chunk_sections() -> None:
     chunks = chunk_by_section(text, 40)
     assert [c.section for c in chunks] == ["Abstract", "Methods"]
     assert all(c.text == text[c.start : c.end] for c in chunks)
+
+
+# --- Headings stay with their content (Handout 2, Bài 10) ---------------------------
+#
+# A heading is useless as a chunk on its own: it matches the query's words but holds no answer.
+
+LONG = "Patients were enrolled between 2018 and 2022 at three centres. " * 20  # ~1,300 chars, one paragraph
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("## Results", True),
+        ("## Results\n\n### Study cohort\n", True),
+        ("FINDINGS:", True),
+        ("CHẨN ĐOÁN:\n", True),
+        ("CHẨN ĐOÁN: Ung thư vú", False),  # the label line already carries content
+        ("## Results\nThe cohort had 213 patients.", False),
+        ("Ki-67: 45%", False),
+        ("", False),
+        ("\n\n", False),
+    ],
+)
+def test_is_heading_only(text: str, expected: bool) -> None:
+    assert _is_heading_only(text) is expected
+
+
+def test_group_without_text_keeps_the_plain_rule() -> None:
+    # A heading piece (0, 10) followed by a piece that would overflow: closed, as before.
+    assert _group([(0, 10, True), (10, 200, False)], target=100) == [(0, 10), (10, 200)]
+
+
+def test_a_heading_is_never_a_chunk_on_its_own() -> None:
+    text = f"# Paper\n\n## Methods\n\n{LONG}\n\n## Results\n\n{LONG}\n"
+    chunks = chunk_by_section(text, 1000)
+    assert not [c.text for c in chunks if _is_heading_only(c.text)]
+    assert all(c.text == text[c.start : c.end] for c in chunks)
+
+
+def test_a_heading_opens_the_chunk_of_the_content_it_introduces() -> None:
+    text = f"## Methods\n\n{LONG}\n"
+    first = chunk_by_section(text, 1000)[0]
+    assert first.text.startswith("## Methods\n\nPatients were enrolled")
+    assert first.section == "Methods"
+
+
+def test_a_parent_and_child_heading_stay_with_the_first_paragraph() -> None:
+    # "## Results" has no text of its own; it must not become a chunk, nor end one.
+    text = f"## Results\n\n### Study cohort\n\n{LONG}\n"
+    first = chunk_by_section(text, 1000)[0]
+    assert first.text.startswith("## Results\n\n### Study cohort\n\nPatients were enrolled")
+
+
+def test_a_heading_at_the_end_of_a_chunk_moves_to_the_next_one() -> None:
+    # "Short intro." is too small to close on its own (< target / 3), so the heading after it
+    # is glued on; the long paragraph that follows must then take the heading with it.
+    text = f"Short intro.\n\n## Methods\n\n{LONG}\n"
+    chunks = chunk_by_section(text, 1000)
+    assert chunks[0].text == "Short intro."
+    assert chunks[1].text.startswith("## Methods\n\nPatients")
+    assert not any(c.text.rstrip().endswith("## Methods") for c in chunks)
+
+
+def test_an_uppercase_label_alone_on_its_line_stays_with_its_findings() -> None:
+    # Case documents, as in the app seed: "FINDINGS:" on its own line, then findings longer than
+    # 1.5 * target, which are hard-cut at a line break. The label must not be cut off alone.
+    text = (
+        "FINDINGS:\n"
+        "Mammogram: irregular high-density mass with spiculated margins at 2 o'clock.\n"
+        "Ultrasound: hypoechoic mass, 2.8 cm, with one abnormal axillary lymph node.\n"
+    )
+    chunks = chunk_by_section(text, 80)
+    assert chunks[0].text.startswith("FINDINGS:\nMammogram")
+    assert not any(_is_heading_only(c.text) for c in chunks)
+
+
+def test_a_document_that_ends_with_a_heading_loses_no_text() -> None:
+    text = f"## Methods\n\n{LONG}\n\n## Appendix\n"
+    chunks = chunk_by_section(text, 1000)
+    assert chunks[-1].text.endswith("## Appendix")
+    covered = "".join(text[c.start : c.end] for c in chunks).replace("\n", "").replace(" ", "")
+    assert covered == text.replace("\n", "").replace(" ", "")

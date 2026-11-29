@@ -1,0 +1,12 @@
+# Acute decompensated heart failure from admission to early follow-up (synthetic summary)
+
+> Synthetic summary written for the CaseRoom project. Not clinical advice.  |  [AHA/ACC/HFSA · heart failure](https://www.jacc.org/doi/10.1016/j.jacc.2021.12.012)
+
+## Admission and initial decongestion
+Assess perfusion, blood pressure, oxygenation and signs of congestion in adults admitted with acute decompensated heart failure (ADHF). Identify a precipitant such as infection, ischemia, arrhythmia, medication interruption or worsening renal function. In a congested patient, prompt intravenous loop diuretic therapy is a usual initial strategy. Compare the response with prior diuretic exposure and reassess urine output, symptoms and blood pressure. Record daily weight using the same scale and measure intake and output over a stated interval. A net balance of -1.0 L over 24 hours means output exceeded intake by 1.0 L. A balance of +1.0 L means intake exceeded output by that amount. Pulmonary congestion can persist in a patient with no ankle edema.
+
+## Renal function and disease-modifying therapy
+Track creatinine, potassium, sodium and magnesium during diuresis. Interpret a small creatinine change alongside perfusion and residual congestion before changing treatment. In stable heart failure with reduced ejection fraction, review four treatment classes. These include a renin-angiotensin system inhibitor, preferably an ARNI when appropriate, an evidence-based beta blocker, a mineralocorticoid receptor antagonist and an SGLT2 inhibitor. Initiation and titration depend on hemodynamics, kidney function, potassium and other contraindications. A history of ACE inhibitor-associated angioedema matters when considering an ARNI. If a drug is held, record the actual reason, the laboratory or clinical condition for reassessment and who will review it.
+
+## Discharge and review within seven days
+Before discharge, confirm that the patient can take the oral regimen and understands the diuretic plan, weight monitoring and whom to call. Record the discharge weight, residual edema, blood pressure and renal and electrolyte trends. Arrange follow-up within 7 days in the example pathway and specify when laboratory tests are due after any medication change. Rapid weight gain, worsening breathlessness at rest, chest pain or syncope require earlier assessment according to severity. A booked visit does not establish that follow-up occurred. Use the post-discharge note to establish actual symptoms, weight and whether previously held treatment was restarted.

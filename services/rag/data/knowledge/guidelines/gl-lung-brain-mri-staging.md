@@ -1,0 +1,12 @@
+# Brain MRI in lung cancer staging and treatment planning (synthetic summary)
+
+> Synthetic summary written for the CaseRoom project. Not clinical advice.  |  [NICE · brain imaging](https://www.nice.org.uk/guidance/ng122/chapter/Diagnosis-and-staging)
+
+## Indications before curative treatment
+Obtain contrast-enhanced brain MRI during staging of stage III NSCLC when curative-intent treatment is being considered. Intracranial spread can change a plan for surgery or definitive thoracic radiation even in the absence of headache or weakness. Record the indication and whether the examination occurred before systemic treatment. Under the NICE staging pathway, asymptomatic clinical stage I disease does not routinely require dedicated brain imaging before curative treatment. Stage II has a different initial imaging pathway. New neurologic symptoms require assessment on their own merits at any stage. A negative neurologic examination cannot exclude small brain metastases.
+
+## Acquisition and reporting of suspicious lesions
+Use contrast-enhanced MRI when feasible. If MRI is contraindicated or an urgent assessment requires a more accessible study, document the alternative examination and any limitation. Report lesion count, greatest diameter, location, hemorrhage, edema and mass effect. For example, 2 enhancing foci should be described separately so that future images can be compared to the same sites. Indeterminate punctate enhancement may need expert review or repeat imaging. A negative PET-CT outside the brain does not establish a negative brain MRI. The written report should identify whether the brain was adequately covered and whether contrast was administered.
+
+## What a staging result changes
+A confirmed brain metastasis establishes distant disease in NSCLC and prompts review of both systemic and local treatment options. A symptomatic lesion with neurologic compromise or substantial mass effect needs urgent specialist assessment. EGFR+ disease with small asymptomatic lesions may prompt a discussion of intracranially active therapy and a defined surveillance plan. If the report says “no intracranial metastases,” carry the examination date alongside that conclusion. If the appointment is pending, leave intracranial status unresolved. Document which team will review an indeterminate lesion and how the finding affects the timing of thoracic treatment. Following treatment, a new MRI is a response assessment and should be compared with the baseline scan before assigning progression.

@@ -50,6 +50,7 @@ class StoredChunk:
     reference: str | None
     published: date | None
 
+
 def ensure_schema(conn: Connection) -> None:
     """Create the pgvector extension, the chunks table and its indexes if missing."""
     with conn.transaction():
@@ -188,6 +189,7 @@ def dense_search(
         res.append((StoredChunk(*row[:13]), row[13]))
     return res
 
+
 def get_source_hash(conn: Connection, source_id: str, organization_id: str | None, strategy: str) -> str | None:
     sql = """
             SELECT content_sha256 FROM chunks
@@ -198,30 +200,32 @@ def get_source_hash(conn: Connection, source_id: str, organization_id: str | Non
             LIMIT 1
             """
     params = {
-        "source_id" : source_id,
+        "source_id": source_id,
         "organization_id": organization_id,
         "strategy": strategy,
     }
     fetched = conn.execute(sql, params).fetchone()
     if fetched is None:
         return None
-    
+
     source_hashed: str | None = fetched[0]
     return source_hashed
-    
+
+
 def replace_knowledge_chunks(
-        conn: Connection, 
-        doc: KnowledgeDoc, 
-        organization_id: str | None, 
-        chunks: Sequence[Chunk], 
-        vectors: np.ndarray, 
-        content_sha256: str, 
-        strategy: str) -> int:
+    conn: Connection,
+    doc: KnowledgeDoc,
+    organization_id: str | None,
+    chunks: Sequence[Chunk],
+    vectors: np.ndarray,
+    content_sha256: str,
+    strategy: str,
+) -> int:
 
     expected_shape = (len(chunks), 1024)
     if vectors.shape != expected_shape:
         raise ValueError(f"Expected vectors shape {expected_shape}; got {vectors.shape}")
-    
+
     # Values that are the same for every chunk of this source.
     shared: dict[str, object] = {
         "kind": doc.kind,
@@ -260,7 +264,6 @@ def replace_knowledge_chunks(
                 AND strategy = %(strategy)s
             """,
             {"organization_id": organization_id, "source_id": doc.id, "strategy": strategy},
-            
         )
         if rows:
             cursor.executemany(
@@ -312,4 +315,3 @@ def delete_knowledge_sources(conn: Connection, organization_id: str | None, sour
             {"organization_id": organization_id, "source_ids": list(source_ids)},
         )
     return cursor.rowcount
-

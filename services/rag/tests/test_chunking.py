@@ -525,4 +525,3 @@ def test_markdown_sections_become_chunk_sections() -> None:
     chunks = chunk_by_section(text, 40)
     assert [c.section for c in chunks] == ["Abstract", "Methods"]
     assert all(c.text == text[c.start : c.end] for c in chunks)
-

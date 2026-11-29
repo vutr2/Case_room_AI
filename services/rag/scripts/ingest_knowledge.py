@@ -97,8 +97,7 @@ def main() -> None:
 
         elapsed = time.perf_counter() - started
         print(
-            f"Done: {ingested} ingested, {skipped} skipped, {deleted} deleted, "
-            f"{total_chunks} chunks in {elapsed:.1f} s"
+            f"Done: {ingested} ingested, {skipped} skipped, {deleted} deleted, {total_chunks} chunks in {elapsed:.1f} s"
         )
     finally:
         res.close()

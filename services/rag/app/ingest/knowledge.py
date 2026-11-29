@@ -16,8 +16,8 @@ if TYPE_CHECKING:
     from app.resources import Resources
 
 
-class ManifestLoadError(ValueError):
-    ...
+class ManifestLoadError(ValueError): ...
+
 
 class KnowledgeDoc(BaseModel):
     id: str
@@ -28,7 +28,8 @@ class KnowledgeDoc(BaseModel):
     language: str
     license: str
     path: str
-    model_config = ConfigDict(extra = "forbid")
+    model_config = ConfigDict(extra="forbid")
+
 
 def load_manifest(path: Path) -> list[KnowledgeDoc]:
     manifest_file = path.resolve()
@@ -38,11 +39,11 @@ def load_manifest(path: Path) -> list[KnowledgeDoc]:
     validated_docs: list[KnowledgeDoc] = []
     seen_ids: set[str] = set()
 
-    with manifest_file.open("r", encoding='utf-8') as f:
-        for line_num, raw_line in enumerate(f, start = 1):
+    with manifest_file.open("r", encoding="utf-8") as f:
+        for line_num, raw_line in enumerate(f, start=1):
             line = raw_line.strip()
 
-            #skip the white line
+            # skip the white line
             if not line:
                 continue
             # parse json and validate schema
@@ -52,7 +53,7 @@ def load_manifest(path: Path) -> list[KnowledgeDoc]:
             except json.JSONDecodeError as e:
                 raise ManifestLoadError(f"Line {line_num}: Syntax error: {e.msg}") from e
             except ValidationError as e:
-                raise ManifestLoadError(f'Line {line_num}: Data does not match KnowledgeDoc - {e}') from e
+                raise ManifestLoadError(f"Line {line_num}: Data does not match KnowledgeDoc - {e}") from e
 
             if doc.id in seen_ids:
                 raise ManifestLoadError(f"Line {line_num}: Duplicate Id")
@@ -64,6 +65,7 @@ def load_manifest(path: Path) -> list[KnowledgeDoc]:
             validated_docs.append(doc)
 
     return validated_docs
+
 
 def content_hash(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
@@ -118,4 +120,3 @@ def prune_removed(res: Resources, manifest_ids: set[str], organization_id: str |
     with res.pool().connection() as conn:
         chunk_store.delete_knowledge_sources(conn, organization_id, sorted(removed))
     return len(removed)
-

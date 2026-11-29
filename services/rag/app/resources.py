@@ -33,7 +33,9 @@ class Resources:
         thread at a time may be creating a resource.
         """
         self._settings = settings
-        self._pool, self._embedder, self._reranker = None, None, None
+        self._pool: ConnectionPool | None = None
+        self._embedder: Embedder | None = None
+        self._reranker: Reranker | None = None
         self._lock = threading.Lock()
 
     @property

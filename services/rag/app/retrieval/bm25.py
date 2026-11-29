@@ -49,7 +49,7 @@ class BM25:
         self.b = b
         self.lengths = [len(doc) for doc in corpus]
         self.tf = [Counter(doc) for doc in corpus]
-        self.df = Counter()
+        self.df: Counter[str] = Counter()
         for doc in corpus:
             self.df.update(set(doc))
         self.avgdl = (sum(self.lengths) / self.n) if self.n > 0 else 0.0

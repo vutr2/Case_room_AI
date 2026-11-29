@@ -18,7 +18,8 @@ _bearer = HTTPBearer(auto_error=False)
 
 def get_settings(request: Request) -> Settings:
     """FastAPI dependency: the Settings object stored on the app in create_app."""
-    return request.app.state.settings
+    settings: Settings = request.app.state.settings
+    return settings
 
 
 def require_service_token(

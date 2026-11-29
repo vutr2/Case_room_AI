@@ -1,5 +1,6 @@
 """Application factory. Run with: uv run uvicorn app.main:create_app --factory --reload"""
 
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, status
@@ -18,7 +19,7 @@ def create_app(settings: Settings | None = None, resources: Resources | None = N
     """
 
     @asynccontextmanager
-    async def lifespan(app: FastAPI):
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         """Run code once when the server starts and once when it stops.
 
         Startup: call resources.pool(), which connects to Postgres and creates the chunks

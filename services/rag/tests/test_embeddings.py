@@ -9,6 +9,8 @@ Two layers:
 
 import sys
 import types
+from collections.abc import Sequence
+from typing import Any
 
 import numpy as np
 import pytest
@@ -28,7 +30,7 @@ class FakeSentenceTransformer:
     instances: list["FakeSentenceTransformer"] = []
     dimension = 1024
 
-    def __init__(self, model_name_or_path=None, *, device=None, **kwargs):
+    def __init__(self, model_name_or_path: str | None = None, *, device: str | None = None, **kwargs: Any) -> None:
         self.model_name = model_name_or_path
         self.device = device
         self.max_seq_length = 8192
@@ -40,7 +42,7 @@ class FakeSentenceTransformer:
 
     get_sentence_embedding_dimension = get_embedding_dimension
 
-    def encode(self, inputs, normalize_embeddings=False, **kwargs):
+    def encode(self, inputs: Sequence[str], normalize_embeddings: bool = False, **kwargs: Any) -> np.ndarray:
         self.encode_calls.append({"inputs": list(inputs), "normalize_embeddings": normalize_embeddings, **kwargs})
         rng = np.random.default_rng(len(self.encode_calls))
         # float64 and NOT unit length, unless the caller asks the model to normalize.
@@ -51,17 +53,17 @@ class FakeSentenceTransformer:
 
 
 @pytest.fixture
-def fake_model(monkeypatch):
+def fake_model(monkeypatch: pytest.MonkeyPatch) -> type[FakeSentenceTransformer]:
     """Replace the `sentence_transformers` module for this test only."""
     FakeSentenceTransformer.instances = []
     FakeSentenceTransformer.dimension = 1024
     module = types.ModuleType("sentence_transformers")
-    module.SentenceTransformer = FakeSentenceTransformer
+    vars(module)["SentenceTransformer"] = FakeSentenceTransformer
     monkeypatch.setitem(sys.modules, "sentence_transformers", module)
     return FakeSentenceTransformer
 
 
-def only_model(fake) -> FakeSentenceTransformer:
+def only_model(fake: type[FakeSentenceTransformer]) -> FakeSentenceTransformer:
     assert len(fake.instances) == 1
     return fake.instances[0]
 
@@ -69,21 +71,21 @@ def only_model(fake) -> FakeSentenceTransformer:
 # --- Loading the model ---------------------------------------------------------
 
 
-def test_loads_the_named_model_on_the_given_device(fake_model):
+def test_loads_the_named_model_on_the_given_device(fake_model: type[FakeSentenceTransformer]) -> None:
     SentenceTransformerEmbedder("BAAI/bge-m3", "mps")
     model = only_model(fake_model)
     assert model.model_name == "BAAI/bge-m3"
     assert model.device == "mps"
 
 
-def test_loads_the_model_once_not_on_every_call(fake_model):
+def test_loads_the_model_once_not_on_every_call(fake_model: type[FakeSentenceTransformer]) -> None:
     embedder = SentenceTransformerEmbedder("BAAI/bge-m3", "cpu")
     embedder.embed_documents(["a"])
     embedder.embed_documents(["b"])
     assert len(fake_model.instances) == 1
 
 
-def test_a_model_with_the_wrong_dimension_is_rejected_at_load_time(fake_model):
+def test_a_model_with_the_wrong_dimension_is_rejected_at_load_time(fake_model: type[FakeSentenceTransformer]) -> None:
     fake_model.dimension = 768
     with pytest.raises(ValueError):
         SentenceTransformerEmbedder("some/768-dim-model", "cpu")
@@ -92,23 +94,23 @@ def test_a_model_with_the_wrong_dimension_is_rejected_at_load_time(fake_model):
 # --- embed() -------------------------------------------------------------------
 
 
-def test_returns_one_row_of_1024_numbers_per_text(fake_model):
+def test_returns_one_row_of_1024_numbers_per_text(fake_model: type[FakeSentenceTransformer]) -> None:
     vectors = SentenceTransformerEmbedder("BAAI/bge-m3", "cpu").embed_documents(["HER2 3+", "ER âm tính", "Ki-67 45%"])
     assert vectors.shape == (3, 1024)
 
 
-def test_rows_are_unit_length(fake_model):
+def test_rows_are_unit_length(fake_model: type[FakeSentenceTransformer]) -> None:
     vectors = SentenceTransformerEmbedder("BAAI/bge-m3", "cpu").embed_documents(["HER2 3+", "ER âm tính"])
     assert np.allclose(np.linalg.norm(vectors, axis=1), 1.0)
 
 
-def test_returns_float32(fake_model):
+def test_returns_float32(fake_model: type[FakeSentenceTransformer]) -> None:
     # pgvector stores float4; float32 also halves the memory of a big batch.
     vectors = SentenceTransformerEmbedder("BAAI/bge-m3", "cpu").embed_documents(["HER2 3+"])
     assert vectors.dtype == np.float32
 
 
-def test_embeds_all_texts_in_one_call(fake_model):
+def test_embeds_all_texts_in_one_call(fake_model: type[FakeSentenceTransformer]) -> None:
     texts = ["CHẨN ĐOÁN: Ung thư vú.", "HÓA MÔ MIỄN DỊCH: HER2 3+.", "NHẬN XÉT: HER2 dương tính."]
     SentenceTransformerEmbedder("BAAI/bge-m3", "cpu").embed_documents(texts)
     calls = only_model(fake_model).encode_calls
@@ -116,17 +118,17 @@ def test_embeds_all_texts_in_one_call(fake_model):
     assert calls[0]["inputs"] == texts
 
 
-def test_does_not_print_a_progress_bar(fake_model):
+def test_does_not_print_a_progress_bar(fake_model: type[FakeSentenceTransformer]) -> None:
     SentenceTransformerEmbedder("BAAI/bge-m3", "cpu").embed_documents(["HER2 3+"])
     assert only_model(fake_model).encode_calls[0].get("show_progress_bar") is False
 
 
-def test_accepts_any_sequence_not_only_a_list(fake_model):
+def test_accepts_any_sequence_not_only_a_list(fake_model: type[FakeSentenceTransformer]) -> None:
     vectors = SentenceTransformerEmbedder("BAAI/bge-m3", "cpu").embed_documents(("HER2 3+", "ER âm tính"))
     assert vectors.shape == (2, 1024)
 
 
-def test_no_texts_gives_an_empty_matrix_without_calling_the_model(fake_model):
+def test_no_texts_gives_an_empty_matrix_without_calling_the_model(fake_model: type[FakeSentenceTransformer]) -> None:
     vectors = SentenceTransformerEmbedder("BAAI/bge-m3", "cpu").embed_documents([])
     assert vectors.shape == (0, 1024)
     assert vectors.dtype == np.float32
@@ -143,12 +145,12 @@ def _device() -> str:
 
 
 @pytest.fixture(scope="module")
-def real_embedder():
+def real_embedder() -> SentenceTransformerEmbedder:
     return SentenceTransformerEmbedder("BAAI/bge-m3", _device())
 
 
 @pytest.mark.model
-def test_real_model_gives_unit_float32_vectors(real_embedder):
+def test_real_model_gives_unit_float32_vectors(real_embedder: SentenceTransformerEmbedder) -> None:
     vectors = real_embedder.embed_documents(["HER2 dương tính (3+).", "ER positive (90%)."])
     assert vectors.shape == (2, 1024)
     assert vectors.dtype == np.float32
@@ -156,14 +158,14 @@ def test_real_model_gives_unit_float32_vectors(real_embedder):
 
 
 @pytest.mark.model
-def test_real_model_is_deterministic(real_embedder):
+def test_real_model_is_deterministic(real_embedder: SentenceTransformerEmbedder) -> None:
     (a,) = real_embedder.embed_documents(["Ung thư biểu mô thể ống xâm nhập."])
     (b,) = real_embedder.embed_documents(["Ung thư biểu mô thể ống xâm nhập."])
     assert np.allclose(a, b, atol=1e-4)
 
 
 @pytest.mark.model
-def test_vietnamese_and_english_with_the_same_meaning_are_close(real_embedder):
+def test_vietnamese_and_english_with_the_same_meaning_are_close(real_embedder: SentenceTransformerEmbedder) -> None:
     her2_vi, her2_en, diabetes_vi = real_embedder.embed_documents(
         ["HER2 dương tính", "HER2 positive", "đái tháo đường type 2"]
     )
@@ -172,7 +174,7 @@ def test_vietnamese_and_english_with_the_same_meaning_are_close(real_embedder):
 
 
 @pytest.mark.model
-def test_a_question_is_closest_to_the_passage_that_answers_it(real_embedder):
+def test_a_question_is_closest_to_the_passage_that_answers_it(real_embedder: SentenceTransformerEmbedder) -> None:
     passages = [
         "CHẨN ĐOÁN: Ung thư biểu mô thể ống xâm nhập, độ mô học 3.",
         "HÓA MÔ MIỄN DỊCH: ER âm tính (0%). PR âm tính (0%). HER2 dương tính (3+). Ki-67 45%.",

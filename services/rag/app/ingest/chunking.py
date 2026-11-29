@@ -1,8 +1,15 @@
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
 _BLANK_LINES = re.compile(r"\n[ \t]*\n+")
+# A markdown ATX heading: up to 3 spaces, 1-6 "#", at least one space, then the title.
+# Optional closing "#"s are dropped, as markdown does ("## Methods ##" -> "Methods").
+_MARKDOWN_HEADING = re.compile(r" {0,3}#{1,6}[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*")
+
+# (start, end, name) of one section; name is None before the first heading.
+Section = tuple[int, int, str | None]
 
 
 @dataclass(frozen=True)
@@ -26,9 +33,15 @@ class Chunk:
 def heading_of(line: str) -> str | None:
     """Return the heading name if `line` starts like a section heading, else None.
 
-    A heading is the text before the first ":" when it is 3-60 characters long and
-    all upper case, e.g. "KẾT LUẬN: ..." -> "KẾT LUẬN". "Bệnh nhân: ..." is not one.
+    Two kinds of heading:
+    - a markdown heading, as in guidelines and literature (Handout 2, Bài 10):
+      "## Methods" -> "Methods". "#hashtag" (no space) and "#" alone are not headings.
+    - the text before the first ":" when it is 3-60 characters long and all upper case,
+      as in case documents: "KẾT LUẬN: ..." -> "KẾT LUẬN". "Bệnh nhân: ..." is not one.
     """
+    markdown = _MARKDOWN_HEADING.fullmatch(line.rstrip("\r\n"))
+    if markdown is not None:
+        return markdown.group(1) or None
     if ":" not in line:
         return None
     prefix = line.split(":", 1)[0].strip()
@@ -37,12 +50,14 @@ def heading_of(line: str) -> str | None:
     return None
 
 
-def find_sections(text):
+def find_sections(text: str) -> list[Section]:
     """Step 1: go through each line of the text and add up the len of the text.
     Step 2: For each line which the heading of function return the name,
     then open the new section there
     Step 3: return the set of (start, end, name) together and fulfill the entire docs, get rid of the white spaces."""
-    sections, start, name, pos = [], 0, None, 0
+    sections: list[Section] = []
+    start, pos = 0, 0
+    name: str | None = None
     for line in text.splitlines(keepends=True):
         head = heading_of(line)
         if head is not None:
@@ -116,7 +131,7 @@ def _hard_cut(text: str, start: int, end: int, target: int) -> list[tuple[int, i
     return pieces
 
 
-def _pieces(text: str, sections, target: int) -> list[tuple[int, int, bool]]:
+def _pieces(text: str, sections: Sequence[Section], target: int) -> list[tuple[int, int, bool]]:
     """Turn sections into small pieces that _group can glue back together.
 
     A section that fits in `target` stays whole; a longer one is split into paragraphs,
@@ -147,8 +162,8 @@ def _group(pieces: list[tuple[int, int, bool]], target: int) -> list[tuple[int, 
     section begins and the current chunk already has at least target / 3 characters
     (so a section heading starts its own chunk unless the chunk so far is tiny).
     """
-    curr = None
-    chunk = []
+    curr: list[int] | None = None
+    chunk: list[tuple[int, int]] = []
     for s, e, is_head in pieces:
         if curr is None:
             curr = [s, e]
@@ -156,12 +171,12 @@ def _group(pieces: list[tuple[int, int, bool]], target: int) -> list[tuple[int, 
         too_long = e - curr[0] > target
         head_break = is_head and (curr[1] - curr[0]) >= target / 3
         if too_long or head_break:
-            chunk.append(tuple(curr))
+            chunk.append((curr[0], curr[1]))
             curr = [s, e]
         else:
             curr[1] = e
     if curr is not None:
-        chunk.append(tuple(curr))
+        chunk.append((curr[0], curr[1]))
     return chunk
 
 
@@ -174,7 +189,7 @@ def _trim(text: str, start: int, end: int) -> tuple[int, int]:
     return (start, end)
 
 
-def _section_name(sections, position: int) -> str | None:
+def _section_name(sections: Sequence[Section], position: int) -> str | None:
     """Name of the section that contains `position`, or None if it is in no named section."""
     for start, end, name in sections:
         if start <= position < end:
@@ -211,7 +226,7 @@ def chunk_by_section(text: str, target_chars: int = 900) -> list[Chunk]:
     return _build_chunks(text, spans, sections)
 
 
-def _build_chunks(text: str, spans: list[tuple[int, int]], sections=()) -> list[Chunk]:
+def _build_chunks(text: str, spans: list[tuple[int, int]], sections: Sequence[Section] = ()) -> list[Chunk]:
     """Turn (start, end) spans into numbered Chunk objects; shared by both strategies.
 
     Trims whitespace at both ends of each span, drops spans that become empty, then

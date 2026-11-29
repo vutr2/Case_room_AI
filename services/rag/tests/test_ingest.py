@@ -5,7 +5,8 @@ with a fake embedder instead of bge-m3. The last group goes through the HTTP API
 """
 
 import unicodedata
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
+from typing import Any, NoReturn
 
 import numpy as np
 import pytest
@@ -34,7 +35,7 @@ REPORT = (
 TITLE = "Phiếu giải phẫu bệnh"
 
 
-def settings(**overrides) -> Settings:
+def settings(**overrides: Any) -> Settings:
     return Settings(_env_file=None, rag_service_token=TOKEN, **({"chunk_target_chars": 80} | overrides))
 
 
@@ -92,14 +93,15 @@ def rows(res: FakeResources, sql: str = "SELECT * FROM chunks", params: tuple = 
 
 
 def count(res: FakeResources, where: str = "TRUE", params: tuple = ()) -> int:
-    return rows(res, f"SELECT count(*) FROM chunks WHERE {where}", params)[0][0]  # noqa: S608
+    n: int = rows(res, f"SELECT count(*) FROM chunks WHERE {where}", params)[0][0]  # noqa: S608
+    return n
 
 
 # --- ingest_document: response -------------------------------------------------
 
 
 @pytest.mark.db
-def test_ingest_answers_indexed_with_the_document_id(res):
+def test_ingest_answers_indexed_with_the_document_id(res: FakeResources) -> None:
     assert ingest_document(request(), res) == IngestResponse(document_id="doc-1", status="indexed")
 
 
@@ -107,7 +109,7 @@ def test_ingest_answers_indexed_with_the_document_id(res):
 
 
 @pytest.mark.db
-def test_ingest_stores_every_chunk_of_the_document(res):
+def test_ingest_stores_every_chunk_of_the_document(res: FakeResources) -> None:
     ingest_document(request(), res)
     expected = chunk_by_section(REPORT, 80)
     assert len(expected) > 1  # the report really is split
@@ -116,7 +118,7 @@ def test_ingest_stores_every_chunk_of_the_document(res):
 
 
 @pytest.mark.db
-def test_every_chunk_carries_the_organization_case_room_and_document(res):
+def test_every_chunk_carries_the_organization_case_room_and_document(res: FakeResources) -> None:
     ingest_document(request(organization_id="org-7", case_room_id="case-9", doc_id="doc-3"), res)
     assert set(rows(res, "SELECT kind, organization_id, case_room_id, source_id FROM chunks")) == {
         ("document", "org-7", "case-9", "doc-3")
@@ -124,13 +126,13 @@ def test_every_chunk_carries_the_organization_case_room_and_document(res):
 
 
 @pytest.mark.db
-def test_chunks_are_stored_under_the_configured_strategy(res):
+def test_chunks_are_stored_under_the_configured_strategy(res: FakeResources) -> None:
     ingest_document(request(), res)
     assert set(rows(res, "SELECT strategy FROM chunks")) == {("section",)}
 
 
 @pytest.mark.db
-def test_the_configured_chunk_size_is_used(pool):
+def test_the_configured_chunk_size_is_used(pool: ConnectionPool) -> None:
     small = FakeResources(settings(chunk_target_chars=60), pool=pool)
     ingest_document(request(doc_id="small"), small)
     large = FakeResources(settings(chunk_target_chars=5000), pool=pool)
@@ -140,7 +142,7 @@ def test_the_configured_chunk_size_is_used(pool):
 
 
 @pytest.mark.db
-def test_decomposed_vietnamese_is_stored_composed(res):
+def test_decomposed_vietnamese_is_stored_composed(res: FakeResources) -> None:
     # Text pasted from some PDFs and Macs is NFD: "ư" is "u" + a combining horn.
     ingest_document(request(unicodedata.normalize("NFD", REPORT)), res)
     for (text,) in rows(res, "SELECT text FROM chunks"):
@@ -149,7 +151,7 @@ def test_decomposed_vietnamese_is_stored_composed(res):
 
 
 @pytest.mark.db
-def test_positions_point_into_the_normalized_text(res):
+def test_positions_point_into_the_normalized_text(res: FakeResources) -> None:
     nfd = unicodedata.normalize("NFD", REPORT.replace("\n", "\r\n"))
     ingest_document(request(nfd), res)
     normalized = unicodedata.normalize("NFC", REPORT)
@@ -158,7 +160,7 @@ def test_positions_point_into_the_normalized_text(res):
 
 
 @pytest.mark.db
-def test_windows_line_endings_do_not_reach_the_store(res):
+def test_windows_line_endings_do_not_reach_the_store(res: FakeResources) -> None:
     ingest_document(request(REPORT.replace("\n", "\r\n")), res)
     assert all("\r" not in t for (t,) in rows(res, "SELECT text FROM chunks"))
 
@@ -167,20 +169,20 @@ def test_windows_line_endings_do_not_reach_the_store(res):
 
 
 @pytest.mark.db
-def test_all_chunks_are_embedded_in_one_call_with_the_title_in_front(res):
+def test_all_chunks_are_embedded_in_one_call_with_the_title_in_front(res: FakeResources) -> None:
     ingest_document(request(), res)
     assert res.embedder().calls == [[f"{TITLE}\n{c.text}" for c in chunk_by_section(REPORT, 80)]]
 
 
 @pytest.mark.db
-def test_each_chunk_is_stored_with_the_vector_of_its_embedding_input(res):
+def test_each_chunk_is_stored_with_the_vector_of_its_embedding_input(res: FakeResources) -> None:
     ingest_document(request(), res)
     for text, embedding in rows(res, "SELECT text, embedding FROM chunks"):
         assert np.allclose(embedding.to_numpy(), fake_embed([f"{TITLE}\n{text}"])[0], atol=1e-6)
 
 
 @pytest.mark.db
-def test_the_title_is_embedded_but_never_stored_in_the_text(res):
+def test_the_title_is_embedded_but_never_stored_in_the_text(res: FakeResources) -> None:
     # The web app checks quotes against the stored text: it must stay verbatim.
     ingest_document(request(title="Core biopsy pathology report"), res)
     for start, end, text in rows(res, "SELECT char_start, char_end, text FROM chunks"):
@@ -189,7 +191,7 @@ def test_the_title_is_embedded_but_never_stored_in_the_text(res):
 
 
 @pytest.mark.db
-def test_a_new_title_changes_the_vectors_of_the_same_text(res):
+def test_a_new_title_changes_the_vectors_of_the_same_text(res: FakeResources) -> None:
     ingest_document(request(title="Sinh thiết lõi kim"), res)
     before = rows(res, "SELECT part, embedding FROM chunks ORDER BY part")
     ingest_document(request(title="Bệnh phẩm sau mổ"), res)
@@ -206,23 +208,23 @@ def chunk(text: str = "ER positive (90%), HER2 3+", section: str | None = "BIOMA
     return Chunk(part=1, parts=1, start=0, end=len(text), section=section, text=text)
 
 
-def test_embedding_input_is_the_title_then_the_chunk_text():
+def test_embedding_input_is_the_title_then_the_chunk_text() -> None:
     doc = request(title="Core biopsy pathology report").document
     assert embedding_input(doc, chunk()) == "Core biopsy pathology report\nER positive (90%), HER2 3+"
 
 
-def test_embedding_input_keeps_the_chunk_text_verbatim():
+def test_embedding_input_keeps_the_chunk_text_verbatim() -> None:
     text = "  HER2: dương tính (3+).\nKi-67: 45%.  "
     assert embedding_input(request().document, chunk(text)).endswith("\n" + text)
 
 
-def test_embedding_input_normalizes_a_decomposed_title():
+def test_embedding_input_normalizes_a_decomposed_title() -> None:
     nfd_title = unicodedata.normalize("NFD", "Phiếu giải phẫu bệnh")
     result = embedding_input(request(title=nfd_title).document, chunk())
     assert result.startswith(unicodedata.normalize("NFC", "Phiếu giải phẫu bệnh") + "\n")
 
 
-def test_embedding_input_does_not_change_the_chunk_or_document():
+def test_embedding_input_does_not_change_the_chunk_or_document() -> None:
     doc, c = request().document, chunk()
     embedding_input(doc, c)
     assert c.text == "ER positive (90%), HER2 3+"
@@ -233,7 +235,7 @@ def test_embedding_input_does_not_change_the_chunk_or_document():
 
 
 @pytest.mark.db
-def test_ingesting_the_same_document_twice_does_not_duplicate(res):
+def test_ingesting_the_same_document_twice_does_not_duplicate(res: FakeResources) -> None:
     ingest_document(request(), res)
     n = count(res)
     ingest_document(request(), res)
@@ -241,14 +243,14 @@ def test_ingesting_the_same_document_twice_does_not_duplicate(res):
 
 
 @pytest.mark.db
-def test_a_new_version_of_the_document_replaces_the_old_one(res):
+def test_a_new_version_of_the_document_replaces_the_old_one(res: FakeResources) -> None:
     ingest_document(request(), res)
     ingest_document(request("CHẨN ĐOÁN: Viêm mạn tính, không có tế bào ác tính."), res)
     assert rows(res, "SELECT text FROM chunks") == [("CHẨN ĐOÁN: Viêm mạn tính, không có tế bào ác tính.",)]
 
 
 @pytest.mark.db
-def test_a_blank_new_version_removes_the_old_chunks(res):
+def test_a_blank_new_version_removes_the_old_chunks(res: FakeResources) -> None:
     ingest_document(request(), res)
     assert ingest_document(request("   \n\n  "), res).status == "indexed"
     assert count(res) == 0
@@ -258,14 +260,14 @@ def test_a_blank_new_version_removes_the_old_chunks(res):
 
 
 @pytest.mark.db
-def test_the_same_document_id_in_two_case_rooms_is_stored_twice(res):
+def test_the_same_document_id_in_two_case_rooms_is_stored_twice(res: FakeResources) -> None:
     ingest_document(request(case_room_id="case-1"), res)
     ingest_document(request(case_room_id="case-2"), res)
     assert count(res, "case_room_id = 'case-1'") == count(res, "case_room_id = 'case-2'") > 0
 
 
 @pytest.mark.db
-def test_reingesting_in_one_case_room_leaves_the_other_alone(res):
+def test_reingesting_in_one_case_room_leaves_the_other_alone(res: FakeResources) -> None:
     ingest_document(request(case_room_id="case-2"), res)
     n = count(res, "case_room_id = 'case-2'")
     ingest_document(request("CHẨN ĐOÁN: Viêm mạn tính.", case_room_id="case-1"), res)
@@ -276,7 +278,7 @@ def test_reingesting_in_one_case_room_leaves_the_other_alone(res):
 
 
 @pytest.mark.db
-def test_the_fixed_strategy_stores_fixed_chunks_without_sections(pool):
+def test_the_fixed_strategy_stores_fixed_chunks_without_sections(pool: ConnectionPool) -> None:
     fixed = FakeResources(settings(chunk_strategy="fixed"), pool=pool)
     ingest_document(request(), fixed)
     stored = rows(fixed, "SELECT strategy, section, part, text FROM chunks ORDER BY part")
@@ -286,7 +288,7 @@ def test_the_fixed_strategy_stores_fixed_chunks_without_sections(pool):
 
 
 @pytest.mark.db
-def test_section_and_fixed_chunks_of_one_document_live_side_by_side(pool):
+def test_section_and_fixed_chunks_of_one_document_live_side_by_side(pool: ConnectionPool) -> None:
     # Bài 9 indexes the same documents with both strategies to compare them.
     ingest_document(request(), FakeResources(settings(chunk_strategy="section"), pool=pool))
     ingest_document(request(), FakeResources(settings(chunk_strategy="fixed"), pool=pool))
@@ -297,19 +299,21 @@ def test_section_and_fixed_chunks_of_one_document_live_side_by_side(pool):
 # --- delete_document -----------------------------------------------------------
 
 
-def delete(res, *, organization_id="org-1", case_room_id="case-1", doc_id="doc-1") -> None:
+def delete(
+    res: FakeResources, *, organization_id: str = "org-1", case_room_id: str = "case-1", doc_id: str = "doc-1"
+) -> None:
     delete_document(organization_id=organization_id, case_room_id=case_room_id, document_id=doc_id, res=res)
 
 
 @pytest.mark.db
-def test_delete_removes_the_documents_chunks(res):
+def test_delete_removes_the_documents_chunks(res: FakeResources) -> None:
     ingest_document(request(), res)
     delete(res)
     assert count(res) == 0
 
 
 @pytest.mark.db
-def test_deleting_twice_or_an_unknown_document_is_not_an_error(res):
+def test_deleting_twice_or_an_unknown_document_is_not_an_error(res: FakeResources) -> None:
     ingest_document(request(), res)
     delete(res)
     delete(res)
@@ -318,7 +322,7 @@ def test_deleting_twice_or_an_unknown_document_is_not_an_error(res):
 
 
 @pytest.mark.db
-def test_delete_leaves_other_documents_and_case_rooms_alone(res):
+def test_delete_leaves_other_documents_and_case_rooms_alone(res: FakeResources) -> None:
     ingest_document(request(case_room_id="case-1", doc_id="doc-1"), res)
     ingest_document(request(case_room_id="case-1", doc_id="doc-2"), res)
     ingest_document(request(case_room_id="case-2", doc_id="doc-1"), res)
@@ -332,9 +336,9 @@ def test_delete_leaves_other_documents_and_case_rooms_alone(res):
 
 
 @pytest.mark.db
-def test_delete_does_not_need_the_embedding_model(pool):
+def test_delete_does_not_need_the_embedding_model(pool: ConnectionPool) -> None:
     class NoModel(FakeEmbedder):
-        def embed(self, texts):
+        def embed(self, texts: Sequence[str]) -> NoReturn:
             raise AssertionError("delete must not embed anything")
 
     delete(FakeResources(settings(), pool=pool, embedder=NoModel()))
@@ -353,7 +357,7 @@ DOC_PATH = "/v1/organizations/org_synthetic_riverside/cases/case_synthetic_001/d
 
 
 @pytest.mark.db
-def test_post_ingest_indexes_the_contract_example(api, res):
+def test_post_ingest_indexes_the_contract_example(api: TestClient, res: FakeResources) -> None:
     response = api.post("/v1/ingest", json=example("ingest-request"), headers=AUTH)
     assert response.status_code == 202
     assert response.json() == {"documentId": "doc_synthetic_pathology", "status": "indexed"}
@@ -361,7 +365,7 @@ def test_post_ingest_indexes_the_contract_example(api, res):
 
 
 @pytest.mark.db
-def test_delete_route_removes_the_document_and_answers_204(api, res):
+def test_delete_route_removes_the_document_and_answers_204(api: TestClient, res: FakeResources) -> None:
     api.post("/v1/ingest", json=example("ingest-request"), headers=AUTH)
     response = api.delete(DOC_PATH, headers=AUTH)
     assert response.status_code == 204
@@ -369,7 +373,7 @@ def test_delete_route_removes_the_document_and_answers_204(api, res):
     assert api.delete(DOC_PATH, headers=AUTH).status_code == 204  # deleting again is fine
 
 
-def test_ingest_route_needs_the_service_token():
+def test_ingest_route_needs_the_service_token() -> None:
     api = TestClient(create_app(settings(), resources=FakeResources(settings(), pool=None)))
     assert api.post("/v1/ingest", json=example("ingest-request")).status_code == 401
     assert api.delete(DOC_PATH).status_code == 401

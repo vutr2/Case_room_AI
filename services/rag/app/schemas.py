@@ -71,7 +71,7 @@ class RetrieveRequest(Request):
     case_room_id: str = Field(min_length=1)
     query: str = Field(min_length=1, max_length=2000)
     limit: int = Field(default=12, ge=1, le=50)
-    kinds: list[PassageKind] = Field(default_factory=lambda: ["document"], min_length=1)
+    kinds: list[PassageKind] = Field(default_factory=lambda: list[PassageKind](["document"]), min_length=1)
 
 
 class Passage(Response):

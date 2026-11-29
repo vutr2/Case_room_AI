@@ -1,0 +1,12 @@
+# Noncardiac surgery after coronary stenting (synthetic summary)
+
+> Synthetic summary written for the CaseRoom project. Not clinical advice.  |  [AHA/ACC · noncardiac surgery](https://doi.org/10.1016/j.jacc.2024.06.013)
+
+## Establishing the coronary history
+Before an elective operation, identify the percutaneous coronary intervention (PCI) date, stent type and indication, including whether PCI treated an acute coronary syndrome (ACS) or chronic coronary disease. Ask for the catheterization report when the date is uncertain. List aspirin, any P2Y12 inhibitor, anticoagulants and the last confirmed doses separately. A drug list saying “aspirin +/- clopidogrel” leaves current clopidogrel use unconfirmed. A plan referring to a coronary stent does not identify the device or the indication. The surgeon estimates bleeding risk and the consequence of delaying the operation. The interventional cardiologist assesses stent thrombosis risk. Include the patient in that discussion when cancer treatment and coronary protection have competing time constraints.
+
+## Timing of surgery after a drug-eluting stent
+When an elective operation would interrupt at least one antiplatelet agent, the usual target after a drug-eluting stent for ACS is a delay of at least 12 months. After a drug-eluting stent for chronic coronary disease, a delay of at least 6 months is generally reasonable. Time-sensitive surgery may be considered from 3 months after PCI if the harm from waiting outweighs cardiac risk. Interruption within 30 days of a recent stent carries particular danger. Count these intervals from the PCI procedure date. A proposed surgical window is a planning decision and should not be entered as the date of surgery.
+
+## Antiplatelet plan and postoperative handoff
+Continue aspirin around surgery in patients with prior coronary stenting when bleeding risk permits. For surgery required early after PCI, continued dual antiplatelet therapy may be important if surgically feasible. Decisions about a P2Y12 inhibitor depend on the specific drug, procedural bleeding risk and coronary risk. The patient should receive a single team-agreed plan for the last dose, perioperative management and restart after hemostasis permits. Active bleeding, emergency surgery and procedures with severe consequences from a small bleed require individual decisions. Name the clinician responsible for restarting treatment and reconcile the actual administrations with the discharge medication list.

@@ -1,0 +1,12 @@
+# Neoadjuvant chemoimmunotherapy and surgery for selected stage III NSCLC (synthetic summary)
+
+> Synthetic summary written for the CaseRoom project. Not clinical advice.  |  [NCI · resectable NSCLC](https://www.cancer.gov/types/lung/hp/non-small-cell-lung-treatment-pdq)
+
+## Establishing resectability before treatment
+Adults with stage III non-small cell lung cancer need joint assessment by thoracic surgery, medical oncology, radiation oncology, radiology and pathology. Record the exact T and N categories, which mediastinal stations are involved and how involvement was confirmed. PET-CT, brain imaging and invasive mediastinal staging when indicated refine the assessment. The surgeon considers whether a complete resection is feasible and what operation it would require. Pulmonary and cardiac reserve determine whether the patient can tolerate that operation. Some patients with stage III disease are better served by definitive nonsurgical treatment. A stage label alone cannot settle that choice.
+
+## An example three-cycle induction course
+For an eligible patient with resectable disease and suitable molecular results, one trial-based option uses nivolumab plus a platinum doublet every 3 weeks for 3 cycles before surgery. Choose the cytotoxic partner in light of histology and individual fitness. Other perioperative regimens have their own schedules and indications. Review EGFR and ALK drivers before committing to this pathway. An EGFR+ or ALK+ result can change the perioperative strategy. EGFR- alone does not establish that ALK testing is complete. Discuss active autoimmune disease, transplant history and the consequences of pulmonary toxicity. Document symptoms and performance status before the first infusion so that new breathlessness can be assessed during treatment.
+
+## Restaging, lobectomy and response
+After induction, repeat staging imaging and reassess respiratory fitness. A thoracic surgeon reviews whether lobectomy with systematic nodal assessment can achieve complete removal, and whether any newly observed lesion requires tissue confirmation. Operability may change with progression, toxicity or a decline in reserve. Record the operation actually performed and the final margin status. A pathologic complete response means no viable tumor in the resected primary and sampled nodes. A smaller mass on CT measures radiographic response and cannot establish a pathologic complete response. The postoperative plan uses the regimen already given, pathology findings and recovery from surgery.

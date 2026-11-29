@@ -50,6 +50,25 @@ def heading_of(line: str) -> str | None:
     return None
 
 
+def _is_heading_only(text: str) -> bool:
+    """True when every non-blank line of `text` is a bare heading with no content after it.
+
+    "## Methods" and "CHẨN ĐOÁN:" are bare headings; "CHẨN ĐOÁN: Ung thư vú" is not,
+    because the line already carries content. Blank text is not heading-only.
+    """
+    lines = [line for line in text.splitlines() if line.strip()]
+    if not lines:
+        return False
+    for line in lines:
+        markdown = _MARKDOWN_HEADING.fullmatch(line)
+        if markdown is not None and markdown.group(1):
+            continue
+        if heading_of(line) is not None and not line.split(":", 1)[1].strip():
+            continue
+        return False
+    return True
+
+
 def find_sections(text: str) -> list[Section]:
     """Step 1: go through each line of the text and add up the len of the text.
     Step 2: For each line which the heading of function return the name,
@@ -155,26 +174,47 @@ def _pieces(text: str, sections: Sequence[Section], target: int) -> list[tuple[i
     return pieces
 
 
-def _group(pieces: list[tuple[int, int, bool]], target: int) -> list[tuple[int, int]]:
+def _group(pieces: list[tuple[int, int, bool]], target: int, *, text: str | None = None) -> list[tuple[int, int]]:
     """Glue consecutive pieces into chunk spans of at most about `target` characters.
 
     Start a new chunk when adding the piece would go over `target`, or when a new
     section begins and the current chunk already has at least target / 3 characters
     (so a section heading starts its own chunk unless the chunk so far is tiny).
+
+    With `text`, a heading never ends up alone or at the end of a chunk:
+    - a chunk made only of bare headings ("## Results", "### Study cohort") always takes
+      the next piece, even if that makes it longer than `target`;
+    - bare headings at the end of a chunk that must close move to the next chunk,
+      so they stay with the content they introduce.
+    Without `text` (unit tests of the plain rule), headings are not detected.
     """
     curr: list[int] | None = None
+    # Start of the run of bare-heading pieces at the end of curr; None if curr ends with content.
+    heads_from: int | None = None
     chunk: list[tuple[int, int]] = []
     for s, e, is_head in pieces:
+        piece_is_heading = text is not None and _is_heading_only(text[s:e])
         if curr is None:
             curr = [s, e]
+            heads_from = s if piece_is_heading else None
             continue
         too_long = e - curr[0] > target
         head_break = is_head and (curr[1] - curr[0]) >= target / 3
-        if too_long or head_break:
-            chunk.append((curr[0], curr[1]))
-            curr = [s, e]
+        if (too_long or head_break) and heads_from != curr[0]:
+            if heads_from is not None:
+                # Close before the trailing headings; they open the next chunk with this piece.
+                chunk.append((curr[0], heads_from))
+                curr = [heads_from, e]
+            else:
+                chunk.append((curr[0], curr[1]))
+                curr = [s, e]
+            heads_from = curr[0] if piece_is_heading else None
         else:
             curr[1] = e
+            if not piece_is_heading:
+                heads_from = None
+            elif heads_from is None:
+                heads_from = s
     if curr is not None:
         chunk.append((curr[0], curr[1]))
     return chunk
@@ -205,7 +245,7 @@ def chunk_by_section(text: str, target_chars: int = 900) -> list[Chunk]:
     """
     sections = find_sections(text)
     pieces = _pieces(text, sections, target_chars)
-    spans = _group(pieces, target_chars)
+    spans = _group(pieces, target_chars, text=text)
     # spans = [_trim(text, s, e) for s, e in spans]
     # spans = [(s, e) for s, e in spans if s < e]
 

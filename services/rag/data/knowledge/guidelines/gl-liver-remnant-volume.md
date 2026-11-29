@@ -1,0 +1,12 @@
+# Future liver remnant volume before major hepatectomy (synthetic summary)
+
+> Synthetic summary written for the CaseRoom project. Not clinical advice.  |  [Expert consensus · liver resection](https://pmc.ncbi.nlm.nih.gov/articles/PMC3719914/)
+
+## What volumetry measures
+The future liver remnant (FLR) is the portion expected to retain functioning liver tissue after a specified resection. The liver surgeon outlines the intended segments on CT or MRI and asks radiology to quantify the remnant. State which denominator is used. A measured functional liver volume usually excludes tumor from the total parenchymal volume, while a standardized FLR uses a predicted total liver volume. These percentages are not interchangeable without their definitions. Report the absolute remnant in milliliters as well as the percentage. If the operative plan changes, an estimate made for the earlier plan may need to be recalculated.
+
+## Reference ranges for operative planning
+Common planning benchmarks are approximately 20% FLR for a healthy liver, 30% after significant chemotherapy-associated injury and 40% in cirrhosis. These are starting points for a surgical assessment. Cholestasis, portal hypertension, steatosis and prior treatment can change the amount of functioning liver required. In a worked example, an anticipated 420 mL remnant divided by a measured functional total of 1,400 mL gives 30%. That figure describes volume under the stated resection plan. A rise from 25% to 30% is +5 percentage points. Volume alone cannot establish adequate reserve for a person with cirrhosis or impaired biliary drainage. Document the underlying parenchymal condition alongside the arithmetic.
+
+## Functional assessment and a small remnant
+Verify that the planned remnant will have arterial and portal inflow, venous outflow and biliary drainage. Review bilirubin, synthetic function, clinical decompensation and signs of portal hypertension. The surgical team may also request a functional study, such as indocyanine green retention at 15 minutes (ICG-R15), when appropriate. A proposed ICG-R15 test leaves the measured result unknown. If the remnant is inadequate, options for selected patients include a smaller resection, portal vein embolization with repeat volumetry, or another strategy for local control. Record the interval change and the final functional assessment before agreeing an operative date.

@@ -1,0 +1,12 @@
+# Germline BRCA testing and referral in breast cancer (synthetic summary)
+
+> Synthetic summary written for the CaseRoom project. Not clinical advice.  |  [ASCO–SSO · germline testing](https://doi.org/10.1200/JCO.23.02225)
+
+## Who should be offered testing
+Offer germline BRCA1 and BRCA2 testing to patients newly diagnosed with breast cancer at age 65 years or younger. Above age 65, personal history, family history, ancestry and eligibility for a PARP inhibitor can still support testing. Ask about cancers on both sides of the family, including ovarian, pancreatic, prostate and male breast cancer. Document the relative, relationship and age at diagnosis if known. A small family or missing information can make a negative family history difficult to interpret. A tumor marked HER2+ or ER+ can still occur in someone with an inherited susceptibility variant.
+
+## Consent and choice of specimen
+Explain what a germline test can tell the patient about inherited risk, potential treatment choices and implications for relatives. Record whether the patient wants testing now, needs more time or declines. Blood or saliva is commonly used for a germline assay. A variant found only on tumor sequencing requires appropriate confirmation before it is treated as inherited. The genetics team can select a broader panel when the family history points beyond BRCA1 and BRCA2. If results could affect a surgical decision, identify the decision date and who will communicate the report when it is available.
+
+## Report interpretation and cascade testing
+A pathogenic or likely pathogenic germline finding warrants counseling about its gene-specific consequences and targeted testing for appropriate relatives. A variant of uncertain significance does not justify risk-reducing surgery or predictive testing of relatives as if it were pathogenic. Document an opportunity for reinterpretation if the laboratory later updates its classification. A negative test for a known familial pathogenic variant differs from an uninformative negative result in a family without an identified variant. The shorthand BRCA+ or BRCA- is incomplete without the gene, variant where present, classification, specimen and report date. The word “referred” establishes a referral only. It leaves both the sample collection and the result unresolved. Document who has permission to receive results if a relative accompanies the patient.

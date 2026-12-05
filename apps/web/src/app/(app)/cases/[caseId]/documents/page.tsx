@@ -3,7 +3,7 @@ import { FileTextIcon } from "lucide-react";
 import Link from "next/link";
 import { DocumentViewer, type ViewerDocument } from "@/components/documents/document-viewer";
 import { UploadButton } from "@/components/documents/upload-button";
-import { DocumentTypeBadge, ProcessingBadge } from "@/components/shared/badges";
+import { DocumentTypeBadge, InjectionFlagBadge, ProcessingBadge } from "@/components/shared/badges";
 import { EmptyState } from "@/components/shared/empty-state";
 import { TimeAgo } from "@/components/shared/misc";
 import { UserAvatar } from "@/components/shared/user-avatar";
@@ -33,6 +33,7 @@ export default async function DocumentsPage({
       fileName: true,
       fileSize: true,
       processingStatus: true,
+      injectionFlags: true,
       uploadedBy: { select: { id: true, name: true } },
       _count: { select: { timelineEvents: true } },
     },
@@ -59,6 +60,7 @@ export default async function DocumentsPage({
         rawText: full.rawText,
         fileName: full.fileName,
         processingStatus: full.processingStatus,
+        injectionFlags: full.injectionFlags,
         // Stored in English by the services; shown in the reader's language.
         processingError: full.processingError ? await localizeServerMessage(full.processingError) : null,
         timelineEvents: full.timelineEvents.map((event) => ({ ...event, date: toIsoDate(event.date) })),
@@ -101,6 +103,7 @@ export default async function DocumentsPage({
                         <span className="block font-medium group-hover:text-primary group-hover:underline">{document.title}</span>
                         <span className="mt-1 flex flex-wrap items-center gap-1.5">
                           <DocumentTypeBadge type={document.type} />
+                          <InjectionFlagBadge flags={document.injectionFlags} />
                           {document.fileName && <span className="truncate text-[11px] text-muted-foreground">{document.fileName}</span>}
                         </span>
                       </span>

@@ -67,6 +67,109 @@ Every `/v1` call needs `Authorization: Bearer $RAG_SERVICE_TOKEN`. The examples 
 
 **Changing the contract:** edit `app/schemas.py`, `packages/ai/src/retrieval/remote/contract.ts` and the examples together. The Python tests (`tests/test_contract.py`) and the TypeScript tests (`rag-client.test.ts`) both validate the examples, so a change made on one side only fails one of them.
 
+## Retrieval system (Handout 2)
+
+### Sources: case documents and the knowledge library
+
+- `data/knowledge/`: guidelines (synthetic summaries) and open-access literature (CC BY), listed in `manifest.jsonl`.
+  `uv run python -m scripts.ingest_knowledge [--org <id>] [--dry-run]` loads them; unchanged documents are skipped
+  (content hash), documents removed from the manifest are deleted.
+- `retrieve()` searches up to four lists (BM25 and dense, over the case and over the library), fuses them with RRF,
+  reranks, then applies the guard and the knowledge quota (`knowledge_max_share`, 0.5 of `limit` unless the case
+  has too few documents).
+
+**Trade-off: BM25 over the knowledge library.** The case index is rebuilt for every question (a case has a few
+dozen chunks). The library is larger and shared, so `KnowledgeIndex` is built once, kept in `Resources`, and
+rebuilt only when `knowledge_version()` changes (checked at most every `knowledge_check_seconds`). Past a few
+hundred thousand chunks it costs too much memory and start-up time; the next step is Postgres full-text search
+(`tsvector` + GIN index + `ts_rank_cd`). Postgres tokenizes differently from `app.text.tokenize`, so the tokens
+made by Python would be stored in their own column to keep `+/-` and accent-folded matching identical.
+
+**The HNSW filter trap.** HNSW fetches its nearest `ef_search` candidates before applying `WHERE`; with a
+selective filter it can silently return fewer than k rows. `dense_search` turns on pgvector's iterative scan
+(`hnsw_iterative_scan`, pgvector 0.8+). Postgres uses a btree index (exact) for small cases, so the trap shows
+only when HNSW is chosen: `tests/test_multisource.py` forces it and shows 0 of 3 rows without iterative scan.
+
+### Entity graph (Neo4j)
+
+`scripts/build_graph.py [--case <id>] [--prune]`: chunks -> LLM extraction (cached, validated, `app/graph/extract.py`)
+-> resolution to vocabulary keys (`data/vocab/entities.csv`, threshold 0.80 from `evals/results/resolution.md`)
+-> Neo4j. Entity nodes are shared; chunks and `REL` edges carry the organization and case, and every Cypher
+template (`app/retrieval/cypher_templates.py`) filters on them. With `GRAPH_BUILD_ON_INGEST=true` the ingest
+endpoint builds the document's graph in the background after answering.
+
+Extraction model: `EXTRACTION_MODEL="openai:<model id>"` with `EXTRACTION_BASE_URL=https://integrate.api.nvidia.com/v1`
+and `NVIDIA_API_KEY`. `langchain-nvidia-ai-endpoints` sends structured output as `nvext.guided_json`, which the
+NVIDIA API no longer accepts, so the OpenAI-compatible endpoint is used.
+
+### Pipeline (`retrieval_mode = "graph_hybrid"`)
+
+Generated from the compiled graph (`build_pipeline(res).get_graph().draw_mermaid()`), so it matches the code:
+
+```mermaid
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	route(route)
+	vector(vector)
+	graph(graph)
+	fuse(fuse)
+	rerank(rerank)
+	grade(grade)
+	rewrite(rewrite)
+	check(check)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> route;
+	fuse --> rerank;
+	grade -.-> check;
+	grade -.-> rewrite;
+	graph --> fuse;
+	rerank --> grade;
+	rewrite --> route;
+	route -.-> graph;
+	route -.-> vector;
+	vector --> fuse;
+	check --> __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
+```
+
+The router is rule-based (an entity of the vocabulary in the question, case documents asked for, Neo4j
+configured). `grade_threshold` (0.45) comes from `evals/threshold_sweep.py`; at most `max_rewrites` (1) rewrite,
+and the recursion limit follows it. Every path ends at `check`, the only node that writes passages.
+
+### Evaluation and the CI gate
+
+- `uv run python -m evals.run_eval [--modes ...]`: golden set v2 (`evals/golden/v2.jsonl`, 100 questions in 7
+  types) under each mode; writes `evals/results/<date>.json` and `.md`. Results of 2026-12-03: `evals/results/week3.md`.
+- `uv run python -m evals.threshold_sweep <results.json> --mode graph_hybrid`: chooses `grade_threshold`.
+- `uv run python -m evals.gate <results.json>`: compares the production mode (hybrid_rerank) with
+  `evals/baselines/retrieval.json`, per question type and metric, and exits 1 on a drop above 0.02.
+  `--update-baseline` only on purpose, explained in the PR.
+- CI (`.github/workflows/rag.yml`): tests on every PR; the eval and the gate nightly and on demand, from the
+  committed fixtures (`evals/fixtures/`, `python -m evals.fixtures export|load`): no web-app database and no LLM.
+
+**Noise.** Retrieval without an LLM gives the same numbers on every run, but the types are small: with 25
+questions one question is 4 points, with 5 questions (crosslingual) it is 20 points. A 0.02 tolerance on a
+5-question type means "no question may get worse". Do not read too much into one number on a small type.
+
+### Answer evaluation (LLM-as-judge)
+
+1. `npm run rag:export-answers` (repo root): the app's own provider answers the golden questions; the passages
+   the model really saw are saved with each answer (`evals/results/answers.jsonl`).
+2. `uv run python -m evals.judge evals/results/answers.jsonl evals/results/judge.jsonl`: rubric 0-2 on
+   faithfulness, citation, completeness, abstention. `JUDGE_MODEL` must be another family than the generator.
+3. `uv run streamlit run evals/label_app.py -- evals/results/answers.jsonl`: label at least 50 answers by hand
+   (the judge's scores are never shown).
+4. `uv run python -m evals.calibrate evals/labels/human.jsonl evals/results/judge.jsonl --split test`: weighted
+   kappa per criterion; trust the judge only at >= 0.6 on the test split.
+5. `uv run python -m evals.bias ...`: position flip rate, length bias, self-preference.
+
 ## Rules to keep while building
 
 - **Synthetic data only**, in the index, the golden set and the logs. Never real patients.
@@ -75,21 +178,21 @@ Every `/v1` call needs `Authorization: Bearer $RAG_SERVICE_TOKEN`. The examples 
 - **Log ids, not text.** Do not log document text or questions.
 - **Internal network only in production.** Only the web app calls the service. The development compose file publishes port 8000 for local work.
 
-## Wiring it into the web app
+## Wiring into the web app
 
-These are the places on the TypeScript side to change once retrieval works:
+Done in Handout 2, Bài 16:
 
-1. **Client:** read `RAG_SERVICE_URL` and `RAG_SERVICE_TOKEN` in the web app's server code, and create the client with `createRagClient` from `@ccr/ai`.
-2. **Ingest:** `processDocument` in `apps/web/src/server/services/documents.ts` calls `client.ingest(...)`.
-   - Call it after the processing transaction commits, the way `realtime.touch` is called.
-   - Do not fail the upload when the service is down.
-   - The app cannot delete documents today. If deletion is added, call `client.deleteDocument(...)` there too.
-3. **Retrieve:** `formatCaseRecord` (`packages/ai/src/context/format-context.ts`) is synchronous and calls the local `retrievePassages`.
-   - Fetch passages from the service before the prompt is built, in `LLMCaseAIProvider` (`packages/ai/src/services/llm-provider.ts`).
-   - Pass them in through `FormatOptions`.
-   - Keep the local BM25 as the fallback when the service is not configured or fails.
-4. **Citations:** guideline and literature passages need their own keys (`G#`, `L#`).
-   - Add the kinds to `SOURCE_KINDS` in `packages/types/src/sources.ts`.
-   - Register them in `SourceRegistry` (`packages/ai/src/context/source-registry.ts`), and show them in the source chips.
-   - `document` passages keep their `D#` key through `registry.keyFor(sourceId)`.
-5. **Test the boundary:** add an integration test showing that a user who cannot open a case never receives its passages.
+1. **Client:** `getRagClient()` (`packages/ai/src/retrieval/remote/get-rag-client.ts`) reads `RAG_SERVICE_URL`,
+   `RAG_SERVICE_TOKEN` and `RAG_SERVICE_TIMEOUT_MS` (default 4000) on the server; without them the feature is off.
+2. **Ingest:** `processDocument` calls `syncDocumentToRag` (`apps/web/src/server/services/rag-sync.ts`) after
+   every commit; a failure is logged, never thrown. `npm run rag:backfill` sends every document again. The app
+   cannot delete documents yet; when it can, call `rag.deleteDocument` after the commit the same way.
+3. **Retrieve:** `LLMCaseAIProvider.fetchPassages` asks for guidelines and literature (and, for a case too large
+   for the prompt, its own document passages) before the prompt is built; any error falls back to local BM25.
+4. **Citations:** guideline and literature passages get `G#` and `L#` keys (`SourceRegistry.registerPassage`),
+   a `<reference_knowledge>` block in the prompt, and amber source chips with their reference.
+5. **Boundary test:** `packages/ai/src/retrieval/remote/rag-client.integration.test.ts` (runs with
+   `RAG_SERVICE_URL` set): another organization with the same case room id never receives a passage.
+
+The first call after the service starts loads the models (about 10-16 s), longer than the app's 4 s timeout: that
+question falls back to local BM25. Warm the models at start-up before relying on the service in production.

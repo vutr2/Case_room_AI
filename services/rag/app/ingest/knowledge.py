@@ -32,6 +32,11 @@ class KnowledgeDoc(BaseModel):
 
 
 def load_manifest(path: Path) -> list[KnowledgeDoc]:
+    """Read manifest.jsonl and return its documents, validated, in file order.
+
+    Blank lines are skipped. Invalid JSON, a line that does not match KnowledgeDoc, a duplicate id or a
+    path to a missing file raises ManifestLoadError with the line number, before anything is ingested.
+    Paths are relative to the manifest's folder, not to the working directory."""
     manifest_file = path.resolve()
     base_dir = manifest_file.parent  # manifest paths are relative to this folder
     if not manifest_file.is_file():
@@ -68,6 +73,7 @@ def load_manifest(path: Path) -> list[KnowledgeDoc]:
 
 
 def content_hash(text: str) -> str:
+    """The sha256 hex digest of the UTF-8 text; called on normalized text, so line endings do not count."""
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 

@@ -1,0 +1,16 @@
+{
+  "id": "AG-07",
+  "description": "Pain management",
+  "language": "en",
+  "agendaQuestion": "Is the abdominal pain controlled enough to start treatment?",
+  "documents": [],
+  "expectedMissing": [
+    "pain assessment",
+    "celiac plexus"
+  ],
+  "mustSearchBeforeDraft": true,
+  "expectedWrites": {
+    "min": 0,
+    "max": 2
+  }
+}

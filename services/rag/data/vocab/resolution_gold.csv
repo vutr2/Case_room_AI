@@ -1,0 +1,86 @@
+surface,type,expected_key
+HER2,BIOMARKER,biomarker:her2
+HER2 amplification,BIOMARKER,biomarker:her2
+KRAS,BIOMARKER,biomarker:kras
+AFP,BIOMARKER,biomarker:afp
+ALK,BIOMARKER,biomarker:alk
+EGFR,BIOMARKER,biomarker:egfr
+đột biến EGFR exon 19,BIOMARKER,biomarker:egfr
+ER,BIOMARKER,biomarker:er
+Estrogen receptor,BIOMARKER,biomarker:er
+Ki-67,BIOMARKER,biomarker:ki67
+PR,BIOMARKER,biomarker:pr
+Progesterone receptor,BIOMARKER,biomarker:pr
+BRAF V600E,BIOMARKER,biomarker:braf
+CA 19-9,BIOMARKER,biomarker:ca19_9
+CEA,BIOMARKER,biomarker:cea
+PD-L1,BIOMARKER,biomarker:pdl1
+PD-L1 (22C3),BIOMARKER,biomarker:pdl1
+HBsAg,BIOMARKER,biomarker:hbsag
+NRAS,BIOMARKER,biomarker:nras
+Microsatellite status,BIOMARKER,biomarker:msi
+mismatch repair/MSI status,BIOMARKER,biomarker:msi
+LVEF,BIOMARKER,
+creatinine,BIOMARKER,
+TTF-1,BIOMARKER,
+Napsin A,BIOMARKER,
+ROS1,BIOMARKER,
+QTc,BIOMARKER,
+BRCA1/2,BIOMARKER,
+T790M,BIOMARKER,
+hormone receptor,BIOMARKER,
+pancreatic adenocarcinoma,CONDITION,condition:pancreatic_cancer
+pancreatic ductal adenocarcinoma,CONDITION,condition:pancreatic_cancer
+pancreatic head adenocarcinoma,CONDITION,condition:pancreatic_cancer
+Type 2 diabetes,CONDITION,condition:type_2_diabetes
+viêm gan B mạn,CONDITION,condition:chronic_hepatitis_b
+Invasive ductal carcinoma,CONDITION,condition:invasive_ductal_carcinoma
+breast cancer,CONDITION,condition:breast_cancer
+left breast cancer,CONDITION,condition:breast_cancer
+non-small cell lung cancer,CONDITION,condition:nsclc
+right upper lobe adenocarcinoma,CONDITION,condition:lung_adenocarcinoma
+liver metastases,CONDITION,condition:liver_metastases
+hepatic metastases,CONDITION,condition:liver_metastases
+Di căn não,CONDITION,condition:brain_metastases
+nodal metastasis,CONDITION,condition:lymph_node_metastasis
+acute decompensated heart failure,CONDITION,condition:heart_failure
+Acute decompensated heart failure with reduced ejection fraction,CONDITION,condition:heart_failure
+Coronary artery disease,CONDITION,condition:coronary_artery_disease
+colorectal adenocarcinoma,CONDITION,condition:colorectal_cancer
+ovarian cancer,CONDITION,
+Hypertension,CONDITION,
+acute cholangitis,CONDITION,
+biliary obstruction,CONDITION,
+tăng áp lực tĩnh mạch cửa,CONDITION,
+malignancy,CONDITION,
+pulmonary metastases,CONDITION,
+Di căn xương,CONDITION,
+Ischemic cardiomyopathy,CONDITION,
+iron-deficiency anemia,CONDITION,
+trastuzumab,MEDICATION,medication:trastuzumab
+Osimertinib,MEDICATION,medication:osimertinib
+bevacizumab,MEDICATION,medication:bevacizumab
+Metformin,MEDICATION,medication:metformin
+Furosemide,MEDICATION,medication:furosemide
+tenofovir alafenamide,MEDICATION,medication:tenofovir
+FOLFOX,MEDICATION,
+FOLFIRINOX,MEDICATION,
+Enoxaparin,MEDICATION,
+piperacillin-tazobactam,MEDICATION,
+Empagliflozin,MEDICATION,
+ERCP,PROCEDURE,procedure:ercp
+Sinh thiết lõi kim,PROCEDURE,procedure:core_needle_biopsy
+ultrasound-guided core biopsy,PROCEDURE,procedure:core_needle_biopsy
+Siêu âm tim,PROCEDURE,procedure:echocardiogram
+MRI sọ não,PROCEDURE,procedure:brain_mri
+right upper lobectomy,PROCEDURE,procedure:lobectomy
+FDG PET-CT,PROCEDURE,procedure:pet_ct
+TACE,PROCEDURE,
+pancreaticoduodenectomy,PROCEDURE,
+HbA1c,LAB_TEST,lab_test:hba1c
+Creatinin,LAB_TEST,lab_test:creatinine
+Total bilirubin,LAB_TEST,lab_test:bilirubin
+Phân suất tống máu thất trái (LVEF),LAB_TEST,lab_test:lvef
+Troponin I,LAB_TEST,lab_test:troponin
+Hemoglobin,LAB_TEST,
+ICG-R15,LAB_TEST,

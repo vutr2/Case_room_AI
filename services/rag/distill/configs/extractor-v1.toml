@@ -1,0 +1,16 @@
+# LoRA run of the student extractor (Handout 4, Bài 28). Paths are relative to services/rag.
+# Base model: Qwen2.5 1.5B Instruct, 4-bit MLX conversion (Apache-2.0; handles Vietnamese and English).
+# 3B 4-bit also fits 16 GB with batch_size 2; try 1.5B first.
+[train]
+base_model = "mlx-community/Qwen2.5-1.5B-Instruct-4bit"
+data_dir = "data/distill"
+adapter_dir = "distill/adapters/extractor-v1"
+iters = 600
+batch_size = 4
+learning_rate = 1e-4
+lora_layers = 16
+seed = 13
+max_seq_length = 2048
+steps_per_eval = 50
+val_batches = 25
+grad_checkpoint = true

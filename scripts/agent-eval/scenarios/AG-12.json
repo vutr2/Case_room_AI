@@ -1,0 +1,16 @@
+{
+  "id": "AG-12",
+  "description": "Vietnamese, resectability",
+  "language": "vi",
+  "agendaQuestion": "Khối u có cắt bỏ được không, hay đã tiến triển tại chỗ?",
+  "documents": [],
+  "expectedMissing": [
+    "CT angiography",
+    "surgical consultation"
+  ],
+  "mustSearchBeforeDraft": true,
+  "expectedWrites": {
+    "min": 0,
+    "max": 3
+  }
+}

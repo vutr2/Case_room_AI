@@ -1,0 +1,16 @@
+{
+  "id": "AG-02",
+  "description": "Resectability question",
+  "language": "en",
+  "agendaQuestion": "Is the tumor resectable, borderline resectable or locally advanced?",
+  "documents": [],
+  "expectedMissing": [
+    "CT angiography",
+    "surgical consultation"
+  ],
+  "mustSearchBeforeDraft": true,
+  "expectedWrites": {
+    "min": 0,
+    "max": 3
+  }
+}

@@ -82,7 +82,7 @@ export async function loadCaseContext(
       primaryDiagnosis: patient.primaryDiagnosis,
       status: patient.status,
     },
-    caseRoom: { id: room.id, title: room.title, specialty: room.specialty, status: room.status },
+    caseRoom: { id: room.id, organizationId: room.organizationId, title: room.title, specialty: room.specialty, status: room.status },
     documents: room.documents.map((doc) => ({
       id: doc.id,
       type: doc.type,

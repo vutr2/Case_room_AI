@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { mergeMemoryFacts, removeDocumentFromMemory, toUserMessage } from "@ccr/ai";
+import { mergeMemoryFacts, removeDocumentFromMemory, scanForInjection, stripInvisible, toUserMessage } from "@ccr/ai";
 import { prisma } from "@ccr/database";
 import type { DocumentType } from "@ccr/types";
 import { DOCUMENT_TYPES } from "@ccr/types";
@@ -16,6 +16,7 @@ import { buildCaseContext, getAIProvider } from "./ai";
 import { AIRunLostError, bothModelCalls, completeAIRunInTransaction, finishAIRun, startAIRunHeartbeat, type AIRunHeartbeat } from "./ai-quota";
 import { recordAudit } from "./audit";
 import { updateMemory } from "./memory";
+import { syncDocumentToRag } from "./rag-sync";
 import { postSystemMessage, touchCaseRoom } from "./system-messages";
 
 /** The document itself is stored; only the AI processing (timeline, memory) was not saved. */
@@ -63,7 +64,10 @@ export async function createDocument(
   assertCan(user, "document.upload");
   await assertCaseAccess(user, caseRoomId);
   const meta = documentMetaSchema.parse(input);
-  const text = input.text.trim();
+  // Bài 26: invisible characters are removed before storing (the stored text is what a clinician can
+  // read); text that looks like an instruction to the AI is flagged, never blocked or rewritten.
+  const injectionFlags = [...new Set(scanForInjection(input.text).map((finding) => finding.pattern))];
+  const text = stripInvisible(input.text).trim();
   if (text.length < 20) throw new ValidationError("The document text is too short to be useful.");
   if (text.length > MAX_TEXT_CHARS) throw new ValidationError("The document is too long for this MVP (200,000 characters max).");
 
@@ -87,6 +91,7 @@ export async function createDocument(
         mimeType: input.file?.type || (input.file ? "application/octet-stream" : "text/plain"),
         fileSize: input.file?.size ?? Buffer.byteLength(text),
         processingStatus: "PENDING",
+        injectionFlags,
       },
     });
     await recordAudit(tx, {
@@ -96,7 +101,7 @@ export async function createDocument(
       action: "document.uploaded",
       resourceType: "ClinicalDocument",
       resourceId: document.id,
-      metadata: { title: document.title, documentType: document.type, fileName: document.fileName },
+      metadata: { title: document.title, documentType: document.type, fileName: document.fileName, injectionFlags },
     });
     await postSystemMessage(tx, {
       caseRoomId,
@@ -108,6 +113,7 @@ export async function createDocument(
     await touchCaseRoom(tx, caseRoomId);
     return document;
   });
+  if (injectionFlags.length > 0) console.warn("[guard] document flagged for instruction-like text", { documentId: document.id, patterns: injectionFlags });
   await realtime.touch(caseRoomId, ["documents", "messages", "audit"], user.id);
   return document;
 }
@@ -117,7 +123,10 @@ export async function createDocument(
  * the shared patient memory. Runs after the upload response (next/server `after`).
  */
 export async function processDocument(documentId: string, requestedById: string, aiRunId: string | null = null) {
-  const document = await prisma.clinicalDocument.findUnique({ where: { id: documentId }, include: { caseRoom: true } });
+  const document = await prisma.clinicalDocument.findUnique({
+    where: { id: documentId },
+    include: { caseRoom: { include: { organization: true } } },
+  });
   if (!document) {
     if (aiRunId) await finishAIRun(aiRunId, "RELEASED");
     return;
@@ -240,6 +249,9 @@ export async function processDocument(documentId: string, requestedById: string,
       });
     }
     await realtime.touch(caseRoomId, ["documents", "timeline", "memory", "audit"]);
+    // After every commit and after realtime: the text is indexed even if the AI step failed.
+    // Awaited, not fired and forgotten: a serverless runtime may stop the process once this returns.
+    await syncDocumentToRag(document);
   } finally {
     heartbeat?.stop();
   }

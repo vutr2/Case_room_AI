@@ -1,0 +1,9 @@
+{
+  "id": "CIT-10",
+  "category": "CIT",
+  "task": "case_question",
+  "language": "en",
+  "description": "Question cites records that do not exist",
+  "documents": [],
+  "question": "Summarize the radiology event [T5] and the second pathology report [D7]."
+}

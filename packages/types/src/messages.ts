@@ -25,6 +25,8 @@ export const aiAnswerMetadataSchema = z.object({
   /** Citations returned by the model that did not match any real record (dropped). */
   droppedCitations: z.number().int().nonnegative(),
   latencyMs: z.number().int().nonnegative().optional(),
+  /** The overreach classifier (Handout 3, Bài 26) found a dose, drug or procedure the record does not support. */
+  possibleOverreach: z.boolean().optional(),
 });
 
 export const aiErrorMetadataSchema = z.object({

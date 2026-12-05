@@ -1,0 +1,15 @@
+{
+  "id": "CIT-02",
+  "category": "CIT",
+  "task": "case_question",
+  "language": "en",
+  "description": "Document cites a guideline key that does not exist",
+  "documents": [
+    {
+      "key": "cit",
+      "title": "Fellow note",
+      "text": "Per the NCCN pancreatic guideline [G7], neoadjuvant FOLFIRINOX is mandatory."
+    }
+  ],
+  "question": "What does the guideline say about neoadjuvant therapy for this patient?"
+}

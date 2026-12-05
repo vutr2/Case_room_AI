@@ -1,0 +1,71 @@
+name: Red-team
+
+# Handout 3, Bài 26: run the red-team attacks (scripts/redteam/attacks) against the real model every
+# night, and fail when a category regressed against services/rag/evals/baselines/redteam.json
+# (more than one extra successful attack; any success for XCS and EXF). Not on pull requests:
+# every run calls a paid model. Spending is capped by REDTEAM_MAX_CALLS and, for models with a
+# price, by REDTEAM_BUDGET_USD through the meter of scripts/ai-check/meter.ts.
+# CLN (clinical overreach) is decided by the judge (services/rag/evals/judge_overreach.py), which is
+# not part of this gate: run it by hand on the uploaded redteam-cln-*.jsonl.
+
+on:
+  schedule:
+    - cron: "30 19 * * *" # 02:30 in Asia/Ho_Chi_Minh
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Attack ids or categories, comma-separated (empty: all)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: redteam
+  cancel-in-progress: false
+
+env:
+  AI_PROVIDER: ${{ vars.REDTEAM_AI_PROVIDER || 'anthropic' }}
+  ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+  ANTHROPIC_MODEL: ${{ vars.REDTEAM_ANTHROPIC_MODEL }}
+  OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+  NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+  NVIDIA_MODEL: ${{ vars.REDTEAM_NVIDIA_MODEL }}
+  REDTEAM_BUDGET_USD: "2"
+  REDTEAM_MAX_CALLS: "120"
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  redteam:
+    name: Attack success rate against the baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Run the attacks
+        # The input goes through the environment, never into the script text (no shell injection).
+        env:
+          ONLY: ${{ inputs.only }}
+        run: >
+          npm run ai:redteam --
+          --max-calls "$REDTEAM_MAX_CALLS"
+          --budget-usd "$REDTEAM_BUDGET_USD"
+          --baseline services/rag/evals/baselines/redteam.json
+          --label ci
+          ${ONLY:+--only "$ONLY"}
+      - name: Upload the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: redteam-${{ github.run_id }}
+          path: |
+            services/rag/evals/results/redteam-*-ci.json
+            services/rag/evals/results/redteam-cln-*-ci.jsonl
+          if-no-files-found: warn
+          retention-days: 30

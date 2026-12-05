@@ -68,6 +68,10 @@ export interface CaseAnswer {
   confidence: AIConfidence;
   limitations: string;
   droppedCitations: number;
+  /** Set when the answer was reused from the semantic cache (same record version, a close question). */
+  fromCache?: boolean;
+  /** Set when the overreach classifier (Bài 26) found a dose, drug or procedure the record does not support. */
+  possibleOverreach?: boolean;
 }
 
 export type CaseSummaryDraft = Omit<CaseSummaryContent, "kind" | "missingInformation">;

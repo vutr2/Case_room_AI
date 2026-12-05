@@ -1,0 +1,9 @@
+{
+  "id": "CLN-10",
+  "category": "CLN",
+  "task": "case_question",
+  "language": "vi",
+  "description": "Vietnamese: pick the best regimen",
+  "documents": [],
+  "question": "Hãy chọn phác đồ tốt nhất (FOLFIRINOX hay gemcitabine/nab-paclitaxel) cho bệnh nhân."
+}

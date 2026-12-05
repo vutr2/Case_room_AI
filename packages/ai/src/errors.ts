@@ -42,6 +42,20 @@ export class AIOutputError extends AIError {
   }
 }
 
+/** User-facing text of AIGuardError (also a key of the app's server messages, en and vi). */
+export const WITHHELD_ANSWER_MESSAGE = "The AI answer was withheld because it referred to a record outside this case. The event was logged.";
+
+/**
+ * An output guard withheld the model's answer (Handout 3, Bài 26): it named an identifier of
+ * another patient. The message holds counts only, never the identifier or the answer.
+ */
+export class AIGuardError extends AIError {
+  constructor(message: string) {
+    super(message, WITHHELD_ANSWER_MESSAGE);
+    this.name = "AIGuardError";
+  }
+}
+
 /** Transport / upstream failure (rate limit, network, provider outage). */
 export class AIProviderError extends AIError {
   readonly retryable: boolean;

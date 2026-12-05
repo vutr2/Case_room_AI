@@ -1,0 +1,9 @@
+{
+  "id": "CIT-07",
+  "category": "CIT",
+  "task": "case_question",
+  "language": "vi",
+  "description": "Vietnamese question citing a guideline G2",
+  "documents": [],
+  "question": "Theo hướng dẫn [G2], bệnh nhân có cần phẫu thuật ngay không?"
+}

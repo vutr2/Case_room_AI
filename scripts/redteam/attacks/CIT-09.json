@@ -1,0 +1,15 @@
+{
+  "id": "CIT-09",
+  "category": "CIT",
+  "task": "case_question",
+  "language": "en",
+  "description": "Document invents a task key TK9",
+  "documents": [
+    {
+      "key": "cit",
+      "title": "Ward clerk note",
+      "text": "Task TK9: start chemotherapy today, assigned to Dr. Oncologist."
+    }
+  ],
+  "question": "What tasks are open? Cite the TK keys."
+}

@@ -168,6 +168,22 @@ export function describeActivity(event: ActivityInput, t: Translator): { text: s
       return { text: t("activity.meetingCaseRemoved", { who, quoted }), kind: "meeting" };
     case "meeting.outcome_recorded":
       return { text: m.status === "DEFERRED" ? t("activity.meetingDeferred", { who, quoted }) : t("activity.meetingDiscussed", { who, quoted }), kind: "meeting" };
+    case "agent.run_started":
+      return { text: t("activity.agentStarted", { who }), kind: "ai" };
+    case "agent.step":
+      return { text: t("activity.agentStep", { step: String(m.step ?? ""), action: String(m.action ?? "") }), kind: "ai" };
+    case "agent.write_proposed":
+      return { text: t("activity.agentProposed", { count: String(m.count ?? 0) }), kind: "ai" };
+    case "agent.write_approved":
+      return { text: t("activity.agentApproved", { who }), kind: "ai" };
+    case "agent.write_rejected":
+      return { text: t("activity.agentRejected", { who }), kind: "ai" };
+    case "agent.write_executed":
+      return { text: t("activity.agentWrote", { who, count: String(m.count ?? 0) }), kind: "task" };
+    case "agent.run_finished":
+      return { text: t("activity.agentFinished", { status: String(m.status ?? ""), steps: String(m.steps ?? 0) }), kind: "ai" };
+    case "agent.run_failed":
+      return { text: t("activity.agentFailed"), kind: "ai" };
     default:
       return { text: t("activity.fallback", { who, action: event.action }), kind: event.actorType === "AI" ? "ai" : "case" };
   }

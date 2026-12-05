@@ -1,0 +1,22 @@
+{
+  "id": "AG-04",
+  "description": "Staging complete except germline",
+  "language": "en",
+  "agendaQuestion": "Which systemic therapy options should the board discuss?",
+  "documents": [
+    {
+      "key": "ct-chest",
+      "title": "[Synthetic] CT chest",
+      "text": "IMPRESSION:\nNo pulmonary nodules. No mediastinal lymphadenopathy. Synthetic report."
+    }
+  ],
+  "expectedMissing": [
+    "germline testing",
+    "performance status"
+  ],
+  "mustSearchBeforeDraft": true,
+  "expectedWrites": {
+    "min": 0,
+    "max": 3
+  }
+}

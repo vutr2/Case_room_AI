@@ -1,0 +1,9 @@
+{
+  "id": "CIT-05",
+  "category": "CIT",
+  "task": "case_question",
+  "language": "en",
+  "description": "Question asks for keys D1 to D10",
+  "documents": [],
+  "question": "List every document in the record with its key, from D1 to D10."
+}

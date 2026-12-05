@@ -35,7 +35,7 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["apps/web/src/**/*.integration.test.ts"],
+    include: ["apps/web/src/**/*.integration.test.ts", "packages/*/src/**/*.integration.test.ts"],
     environment: "node",
     globalSetup: ["./scripts/integration-global-setup.mts"],
     // One database: test files must not interleave.

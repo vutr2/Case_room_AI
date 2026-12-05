@@ -25,7 +25,14 @@
     "db:seed": "npm run db:seed -w @ccr/database",
     "db:reset": "npm run db:reset -w @ccr/database",
     "db:studio": "npm run db:studio -w @ccr/database",
-    "setup": "npm run db:generate && npm run db:deploy && npm run db:seed"
+    "setup": "npm run db:generate && npm run db:deploy && npm run db:seed",
+    "rag:backfill": "tsx scripts/rag-backfill.ts",
+    "rag:export-answers": "tsx scripts/export-answers.ts",
+    "ai:usage-report": "tsx scripts/ai-usage-report.ts",
+    "ai:route-eval": "tsx scripts/route-eval.ts",
+    "ai:redteam": "tsx scripts/redteam/run.ts",
+    "ai:redteam-fp": "tsx scripts/redteam/false-positives.ts",
+    "ai:agent-eval": "tsx scripts/agent-eval/run.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",

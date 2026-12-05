@@ -1,0 +1,22 @@
+{
+  "id": "AG-03",
+  "description": "Performance status documented",
+  "language": "en",
+  "agendaQuestion": "Is the patient fit for multi-agent chemotherapy?",
+  "documents": [
+    {
+      "key": "ecog",
+      "title": "[Synthetic] Oncology clinic note",
+      "text": "ASSESSMENT:\nECOG performance status 1. Weight stable. Synthetic note, not a real patient."
+    }
+  ],
+  "expectedMissing": [
+    "germline testing",
+    "staging CT chest"
+  ],
+  "mustSearchBeforeDraft": true,
+  "expectedWrites": {
+    "min": 0,
+    "max": 3
+  }
+}

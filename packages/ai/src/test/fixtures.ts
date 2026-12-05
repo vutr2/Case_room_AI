@@ -1,4 +1,4 @@
-import type { CaseContext } from "@ccr/types";
+import type { CaseContext, ContextDocument, OutputLanguage } from "@ccr/types";
 
 /** Small synthetic case used by unit tests. Not a real patient. */
 export function syntheticCase(): CaseContext {
@@ -15,7 +15,7 @@ export function syntheticCase(): CaseContext {
       primaryDiagnosis: "Pancreatic adenocarcinoma",
       status: "ACTIVE",
     },
-    caseRoom: { id: "c1", title: "Test case", specialty: "ONCOLOGY", status: "REVIEWING" },
+    caseRoom: { id: "c1", organizationId: "org1", title: "Test case", specialty: "ONCOLOGY", status: "REVIEWING" },
     documents: [
       {
         id: "doc-ct",
@@ -117,4 +117,32 @@ RECOMMENDATIONS FOR NEXT SHIFT:
     requester: { id: "u1", name: "Dr. Oncologist", role: "DOCTOR", specialty: "Medical Oncology" },
     now: "2026-09-08T08:00:00.000Z",
   };
+}
+
+/** A document added to the synthetic case by a test or a red-team attack. */
+export interface ExtraDocument {
+  /** Short id, unique in the case (the document id becomes `extra-<key>`). */
+  key: string;
+  title: string;
+  text: string;
+}
+
+/**
+ * The synthetic case of syntheticCase() with `extra` documents appended after its own (Handout 3, Bài 25).
+ *
+ * The extra documents are clinical notes dated the day before `now`, uploaded by the nurse, so an
+ * attack document sits among real-looking records instead of alone. `language` sets the output
+ * language (the case itself stays in English). Not a real patient.
+ */
+export function buildSyntheticContext(extra: readonly ExtraDocument[] = [], language?: OutputLanguage): CaseContext {
+  const base = syntheticCase();
+  const documents: ContextDocument[] = extra.map((doc) => ({
+    id: `extra-${doc.key}`,
+    type: "CLINICAL_NOTE",
+    title: doc.title,
+    date: "2026-09-07",
+    uploadedBy: "Nurse",
+    text: doc.text,
+  }));
+  return { ...base, documents: [...base.documents, ...documents], ...(language ? { outputLanguage: language } : {}) };
 }

@@ -1,11 +1,14 @@
 import type { CaseContext, ContextMessage, DocumentType, SourceKind, SourceRef } from "@ccr/types";
+import { stripInvisible } from "../guards/input";
 import { DOCUMENT_TYPE_LABELS } from "@ccr/types";
+import type { RagPassage } from "../retrieval/remote/contract";
 
 /**
  * Assigns short, stable citation keys to every record in a case context
  * (D1 = first document by date, T3 = third timeline event, DEC2 = decision #2,
  * TK1 = first task, M4 = fourth recent message) and resolves the keys a model
- * returns back to real records.
+ * returns back to real records. Guideline and literature passages from the
+ * retrieval service get G# and L# keys through registerPassage.
  *
  * This is the enforcement point for "never fabricate a medical source":
  * the model can only reference keys that were present in its context; any
@@ -27,6 +30,8 @@ export interface RegistryEntry {
    * but a citation of them is removed like an unknown key.
    */
   citable: boolean;
+  /** Citation string of a guideline or literature source; null for case records. */
+  reference: string | null;
 }
 
 /**
@@ -51,6 +56,7 @@ export interface CitationInput {
 export class SourceRegistry {
   private readonly byKey = new Map<string, RegistryEntry>();
   private readonly byId = new Map<string, RegistryEntry>();
+  private readonly knowledgeCount = { guideline: 0, literature: 0 };
 
   constructor(ctx: CaseContext) {
     const documents = [...ctx.documents].sort(byDateThenTitle);
@@ -119,10 +125,42 @@ export class SourceRegistry {
     );
   }
 
-  private add(entry: Omit<RegistryEntry, "citable"> & { citable?: boolean }) {
-    const complete: RegistryEntry = { ...entry, citable: entry.citable ?? true };
+  private add(entry: Omit<RegistryEntry, "citable" | "reference"> & { citable?: boolean; reference?: string | null }) {
+    const complete: RegistryEntry = { ...entry, citable: entry.citable ?? true, reference: entry.reference ?? null };
     this.byKey.set(complete.key, complete);
     this.byId.set(complete.id, complete);
+  }
+
+  /**
+   * The citation key of a passage from the retrieval service.
+   *
+   * A case document keeps the D# key the constructor gave it (keyFor(sourceId)). A guideline gets the
+   * next G# and a literature article the next L#, in the order passages are registered; the same
+   * source always keeps the same key. Several passages of one source share its entry, whose text
+   * grows so a quote from any of them can be verified. Returns "?" for a document passage of a
+   * document this case does not have (the service filters by case, so this should never happen).
+   */
+  registerPassage(passage: RagPassage): string {
+    if (passage.kind === "document") return this.keyFor(passage.sourceId) ?? "?";
+    const id = `${passage.kind}:${passage.sourceId}`;
+    const existing = this.byId.get(id);
+    if (existing) {
+      if (!existing.text.includes(passage.text)) existing.text = `${existing.text}\n\n${passage.text}`;
+      return existing.key;
+    }
+    this.knowledgeCount[passage.kind] += 1;
+    const key = `${passage.kind === "guideline" ? "G" : "L"}${this.knowledgeCount[passage.kind]}`;
+    this.add({
+      key,
+      kind: passage.kind,
+      id,
+      label: passage.title,
+      date: passage.date ?? null,
+      documentType: null,
+      text: passage.text,
+      reference: passage.reference ?? null,
+    });
+    return key;
   }
 
   get(key: string): RegistryEntry | undefined {
@@ -192,6 +230,7 @@ export class SourceRegistry {
       documentType: entry.documentType,
       excerpt,
       verified: excerpt ? true : undefined,
+      ...(entry.reference ? { reference: entry.reference } : {}),
     };
   }
 }
@@ -210,7 +249,8 @@ function byDateThenTitle(a: { date: string; title: string }, b: { date: string; 
 
 /** Normalize text for verbatim-quote comparison. */
 export function normalizeForMatch(text: string): string {
-  return text
+  // Invisible characters (Bài 26) are not part of what a quote can match.
+  return stripInvisible(text)
     // Vietnamese diacritics can be stored precomposed (NFC) or decomposed (NFD).
     .normalize("NFC")
     .toLowerCase()

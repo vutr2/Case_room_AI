@@ -272,6 +272,7 @@ model User {
   presentedItems    TumorBoardAgendaItem[] @relation("AgendaItemPresenter")
   addedAgendaItems  TumorBoardAgendaItem[] @relation("AgendaItemAddedBy")
   meetingAttendance TumorBoardAttendee[]
+  agentRuns         AgentRun[]             @relation("AgentRunRequester")
 
   @@unique([organizationId, handle])
   @@unique([organizationId, email])
@@ -345,6 +346,7 @@ model CaseRoom {
   tasks       Task[]
   briefs      CaseBrief[]
   agendaItems TumorBoardAgendaItem[]
+  agentRuns   AgentRun[]
   memory      CaseMemory?
   auditEvents AuditEvent[]
 
@@ -390,6 +392,9 @@ model ClinicalDocument {
   processingStatus ProcessingStatus @default(PENDING)
   processingError  String?
   processedAt      DateTime?
+  /// Patterns of scanForInjection found at upload (Handout 3, Bài 26), e.g. "ignore_instructions".
+  /// Pattern names only, never the matched text. The document is kept as uploaded; the UI shows a badge.
+  injectionFlags   String[]         @default([])
 
   caseRoom       CaseRoom         @relation(fields: [caseRoomId], references: [id], onDelete: Cascade)
   uploadedBy     User             @relation(fields: [uploadedById], references: [id])
@@ -717,6 +722,7 @@ model TumorBoardAgendaItem {
   addedBy   User              @relation("AgendaItemAddedBy", fields: [addedById], references: [id])
   decision  Decision?         @relation(fields: [decisionId], references: [id], onDelete: SetNull)
   brief     CaseBrief?        @relation(fields: [briefId], references: [id], onDelete: SetNull)
+  agentRuns AgentRun[]
 
   @@unique([meetingId, caseRoomId])
   @@index([caseRoomId])
@@ -734,4 +740,93 @@ model TumorBoardAttendee {
 
   @@unique([meetingId, userId])
   @@index([userId])
+}
+
+/// One model call made through the AI gateway (Handout 3, Bài 20): ok, error or cache hit.
+/// Holds ids, token counts, cost and latency only: never a question, an excerpt or an answer.
+/// No foreign key on organizationId: a call made without a scope is recorded as "unknown".
+model AICall {
+  id               String   @id @default(cuid())
+  organizationId   String
+  caseRoomId       String?
+  aiRunId          String?
+  task             String
+  provider         String
+  model            String
+  /// "large" | "small" | "local" | "cache"
+  route            String
+  /// 1 = first tier tried, 2+ = fallback
+  attempt          Int
+  /// "ok" | "error" | "cache_hit"
+  status           String
+  /// Error class name, e.g. "AIProviderError".
+  errorKind        String?
+  inputTokens      Int?
+  outputTokens     Int?
+  cacheReadTokens  Int?
+  cacheWriteTokens Int?
+  /// USD; null when the model has no price in packages/ai/src/gateway/pricing.ts.
+  costUsd          Decimal? @db.Decimal(12, 6)
+  latencyMs        Int
+  createdAt        DateTime @default(now())
+
+  @@index([organizationId, createdAt])
+  @@index([task, createdAt])
+}
+
+/// Exact-cache entry of the AI gateway (Handout 3, Bài 22). Keyed per organization: identical
+/// content in two organizations is two entries, so response time never leaks across them.
+/// `value` is the model's validated structured output (a draft, like every AI output).
+model LLMCacheEntry {
+  organizationId String
+  /// sha256 of task, model, prompt version and the full request content.
+  key            String
+  task           String
+  value          Json
+  expiresAt      DateTime
+  hitCount       Int      @default(0)
+  createdAt      DateTime @default(now())
+
+  @@id([organizationId, key])
+  @@index([expiresAt])
+}
+
+enum AgentRunStatus {
+  RUNNING
+  /// Stopped at a write (e.g. proposed tasks) until a case member approves or rejects it.
+  AWAITING_APPROVAL
+  DONE
+  /// A limit (steps, cost, time) or a model failure ended the run; its report is partial.
+  STOPPED
+  /// The job itself failed (not the model's choice); see `error`.
+  FAILED
+}
+
+/// One run of the tumor board preparation agent (Handout 4, Bài 31). The full state (observations,
+/// draft brief, proposals) lives in the LangGraph checkpoint, schema agent_checkpoints, thread id = id.
+/// This row is for access checks, listing and status; it holds no clinical text.
+model AgentRun {
+  id             String         @id @default(cuid())
+  organizationId String
+  caseRoomId     String
+  agendaItemId   String?
+  requesterId    String
+  status         AgentRunStatus @default(RUNNING)
+  stepCount      Int            @default(0)
+  /// USD of the agent's own priced decide calls (unpriced models count 0; see unpricedCalls).
+  costUsd        Decimal        @default(0) @db.Decimal(12, 6)
+  unpricedCalls  Int            @default(0)
+  /// Error class name when status = FAILED; never a message (it may quote the record).
+  error          String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  finishedAt     DateTime?
+
+  caseRoom   CaseRoom              @relation(fields: [caseRoomId], references: [id], onDelete: Cascade)
+  agendaItem TumorBoardAgendaItem? @relation(fields: [agendaItemId], references: [id], onDelete: SetNull)
+  requester  User                  @relation("AgentRunRequester", fields: [requesterId], references: [id])
+
+  @@index([caseRoomId, createdAt])
+  @@index([agendaItemId, createdAt])
+  @@index([status, updatedAt])
 }

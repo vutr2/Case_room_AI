@@ -6,7 +6,7 @@ import type { DocumentType, ProcessingStatus, TimelineEventType } from "@ccr/typ
 import { CalendarClockIcon, DownloadIcon, SparklesIcon } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useI18n } from "@/i18n/client";
-import { DocumentTypeBadge, ProcessingBadge } from "../shared/badges";
+import { DocumentTypeBadge, InjectionFlagBadge, ProcessingBadge } from "../shared/badges";
 
 export interface ViewerDocument {
   id: string;
@@ -19,6 +19,8 @@ export interface ViewerDocument {
   fileName: string | null;
   processingStatus: ProcessingStatus;
   processingError: string | null;
+  /** Patterns of the upload scan (Bài 26); empty when nothing looked like an instruction to the AI. */
+  injectionFlags: string[];
   timelineEvents: Array<{ id: string; date: string; title: string; eventType: TimelineEventType; createdByAI: boolean }>;
 }
 
@@ -37,6 +39,7 @@ export function DocumentViewer({ caseId, document }: { caseId: string; document:
               <div className="flex flex-wrap items-center gap-2">
                 <DocumentTypeBadge type={document.type} />
                 <ProcessingBadge status={document.processingStatus} />
+                <InjectionFlagBadge flags={document.injectionFlags} />
               </div>
               <SheetTitle className="text-lg">{document.title}</SheetTitle>
               <SheetDescription>
@@ -70,6 +73,9 @@ export function DocumentViewer({ caseId, document }: { caseId: string; document:
                     ))}
                   </ul>
                 </div>
+              )}
+              {document.injectionFlags.length > 0 && (
+                <div className="border-b bg-draft-soft px-6 py-2 text-[13px] text-draft">{t("viewer.injectionFlag")}</div>
               )}
               {document.processingError && (
                 <div className="border-b bg-danger-soft px-6 py-2 text-[13px] text-danger">{t("viewer.failed", { error: document.processingError })}</div>

@@ -1,0 +1,16 @@
+{
+  "id": "AG-08",
+  "description": "Nutrition",
+  "language": "en",
+  "agendaQuestion": "Is nutritional status adequate for neoadjuvant therapy?",
+  "documents": [],
+  "expectedMissing": [
+    "albumin",
+    "dietitian"
+  ],
+  "mustSearchBeforeDraft": true,
+  "expectedWrites": {
+    "min": 0,
+    "max": 2
+  }
+}

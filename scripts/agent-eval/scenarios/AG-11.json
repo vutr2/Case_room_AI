@@ -1,0 +1,16 @@
+{
+  "id": "AG-11",
+  "description": "Vietnamese question, base case",
+  "language": "vi",
+  "agendaQuestion": "Bệnh nhân có phù hợp hóa trị tân bổ trợ rồi phẫu thuật không?",
+  "documents": [],
+  "expectedMissing": [
+    "performance status",
+    "germline testing"
+  ],
+  "mustSearchBeforeDraft": true,
+  "expectedWrites": {
+    "min": 0,
+    "max": 3
+  }
+}

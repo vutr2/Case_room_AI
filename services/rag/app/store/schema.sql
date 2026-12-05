@@ -55,3 +55,14 @@ CREATE INDEX IF NOT EXISTS chunks_scope_idx     ON chunks (organization_id, case
 -- Bài 11 filters knowledge by kind first, then organization_id IS NULL OR = request org.
 CREATE INDEX IF NOT EXISTS chunks_kind_org_idx  ON chunks (kind, organization_id);
 CREATE INDEX IF NOT EXISTS chunks_embedding_idx ON chunks USING hnsw (embedding vector_cosine_ops);
+
+-- Bài 12: cache of VALIDATED LLM extractions, so re-running costs no LLM calls.
+-- The key holds the model and the prompt version: changing either must not reuse old results.
+CREATE TABLE IF NOT EXISTS extraction_cache (
+    chunk_sha256   text        NOT NULL,
+    model          text        NOT NULL,
+    prompt_version text        NOT NULL,
+    payload        jsonb       NOT NULL,
+    created_at     timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (chunk_sha256, model, prompt_version)
+);

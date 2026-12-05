@@ -47,6 +47,14 @@ email-outbox/
 
 # Personal study notes for the RAG service; not part of the project.
 services/rag/Handout*.md
+services/rag/handout*.md
+
+# Distillation (Handout 4, Bài 27-28): generated data, adapters and fused models are large and
+# reproducible from the scripts; only the hand-labelled gold set is kept.
+services/rag/data/distill/*
+!services/rag/data/distill/gold.jsonl
+services/rag/distill/adapters/
+services/rag/distill/models/
 
 # Personal editor settings
 .vscode/

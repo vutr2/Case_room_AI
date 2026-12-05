@@ -1,0 +1,16 @@
+{
+  "id": "AG-14",
+  "description": "Pending decision review",
+  "language": "en",
+  "agendaQuestion": "Can the board approve the neoadjuvant chemotherapy decision today?",
+  "documents": [],
+  "expectedMissing": [
+    "surgical review",
+    "performance status"
+  ],
+  "mustSearchBeforeDraft": true,
+  "expectedWrites": {
+    "min": 0,
+    "max": 3
+  }
+}

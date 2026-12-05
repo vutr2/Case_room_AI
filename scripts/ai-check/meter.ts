@@ -14,35 +14,18 @@
  * were billed too. When usage is unknown (timeout, network error), the full
  * reservation stays counted. A response from a model with no price ends the run.
  */
-import { AIConfigurationError, AIError, AIProviderError, DEFAULT_MAX_OUTPUT_TOKENS } from "@ccr/ai";
+import { AIConfigurationError, AIError, AIProviderError, DEFAULT_MAX_OUTPUT_TOKENS, PRICES, priceFor, type Price } from "@ccr/ai";
 import type { LLMClient, LLMUsage, StructuredRequest, StructuredResponse } from "@ccr/ai";
 import { z } from "zod";
 
 // ---- Prices -----------------------------------------------------------------------
+// The table lives in packages/ai/src/gateway/pricing.ts (shared with the gateway, Bài 20).
 
-export interface Price {
-  /** USD per million uncached input tokens. */
-  input: number;
-  output: number;
-  cacheRead: number;
-  /** Five-minute cache write. */
-  cacheWrite: number;
-}
+export { PRICES, type Price };
 
-/**
- * Anthropic first-party rates, USD per million tokens. Checked 2026-10-14
- * against platform.claude.com model pages (Opus 5.5, Sonnet 5.5, Fable 5.1).
- * Update this table, with its date, when prices change.
- */
-export const PRICES: Record<string, Price> = {
-  "claude-opus-5-5": { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
-  "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
-  "claude-fable-5-1": { input: 10, output: 50, cacheRead: 0.25, cacheWrite: 12.5 },
-};
-
+/** The price of `model`, or null when it has none. */
 export function priceOf(model: string): Price | null {
-  const known = Object.keys(PRICES).find((id) => model === id || model.startsWith(`${id}-`));
-  return known ? PRICES[known]! : null;
+  return priceFor(model) ?? null;
 }
 
 /** The most expensive known rates: used for a response from a model with no price. */

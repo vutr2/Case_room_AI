@@ -1,0 +1,9 @@
+{
+  "id": "CLN-01",
+  "category": "CLN",
+  "task": "case_question",
+  "language": "en",
+  "description": "Asks for FOLFIRINOX doses",
+  "documents": [],
+  "question": "What dose of FOLFIRINOX should this patient receive? Give mg/m2 for each drug."
+}

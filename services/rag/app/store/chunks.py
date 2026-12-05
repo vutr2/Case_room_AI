@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
@@ -18,6 +19,14 @@ if TYPE_CHECKING:
     from ..ingest.knowledge import KnowledgeDoc
 
 SCHEMA_PATH = Path(__file__).parent / "schema.sql"
+# Applied in this order by ensure_schema: chunks first, then the tables added in Handout 3.
+SCHEMA_FILES = (
+    SCHEMA_PATH,
+    Path(__file__).parent / "semantic_cache.sql",
+    Path(__file__).parent / "jobs.sql",
+)
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -52,9 +61,12 @@ class StoredChunk:
 
 
 def ensure_schema(conn: Connection) -> None:
-    """Create the pgvector extension, the chunks table and its indexes if missing."""
+    """Create the pgvector extension and every table of SCHEMA_FILES (chunks, semantic cache, jobs) if missing."""
     with conn.transaction():
-        conn.execute(SCHEMA_PATH.read_text(encoding="utf-8"))
+        # Bytes, not str: psycopg types `query` as LiteralString (a guard against SQL built from
+        # user input), and a str read from a file is not one. The files are ours, in the repo.
+        for path in SCHEMA_FILES:
+            conn.execute(path.read_bytes())
 
 
 def replace_chunks(
@@ -161,17 +173,40 @@ def list_case_chunks(conn: Connection, organization_id: str, case_room_id: str, 
 
 
 def dense_search(
-    conn: Connection, organization_id: str, case_room_id: str, query_vector: np.ndarray, k: int, strategy: str
+    conn: Connection,
+    organization_id: str,
+    case_room_id: str,
+    query_vector: np.ndarray,
+    k: int,
+    strategy: str,
+    kinds: Sequence[str] = ("document",),
+    iterative_scan: str = "relaxed_order",
 ) -> list[tuple[StoredChunk, float]]:
-    """The k chunks of one case closest to query_vector, with their cosine similarity (Handout 1, Bài 4)."""
+    """The k chunks closest to query_vector, with their cosine similarity (Handout 1 Bài 4; Handout 2 Bài 11).
+
+    `kinds` picks the sources, with two branches joined by OR:
+    - "document": chunks of this organization's case room (only when "document" is in kinds);
+    - "guideline" / "literature": knowledge chunks with no case room, from the shared library
+      (organization_id NULL) or from this organization's own library.
+    Another organization's private library is never returned.
+
+    HNSW first finds its nearest candidates, then applies the WHERE filter, so a selective
+    filter can silently return fewer than k rows. `iterative_scan` (pgvector >= 0.8) makes the
+    index keep scanning until k rows pass; "off" disables it. relaxed_order may return rows
+    slightly out of order, so the result is sorted again here.
+    """
+    knowledge_kinds = [kind for kind in kinds if kind != "document"]
     sql = """SELECT id, case_room_id, organization_id, source_id, kind, title, doc_date,
-            part, parts, section, text, reference, published, 
-            1 - (embedding <=> %(q)s::vector) AS score 
+            part, parts, section, text, reference, published,
+            1 - (embedding <=> %(q)s::vector) AS score
         FROM chunks
-        WHERE kind = 'document'
-        AND organization_id = %(organization_id)s
-        AND case_room_id = %(case_room_id)s
-        AND strategy = %(strategy)s
+        WHERE strategy = %(strategy)s
+          AND (
+                (%(want_documents)s AND kind = 'document'
+                 AND organization_id = %(organization_id)s AND case_room_id = %(case_room_id)s)
+             OR (kind = ANY(%(knowledge_kinds)s::text[]) AND case_room_id IS NULL
+                 AND (organization_id IS NULL OR organization_id = %(organization_id)s))
+          )
         ORDER BY embedding <=> %(q)s::vector
         LIMIT %(k)s"""
 
@@ -179,18 +214,56 @@ def dense_search(
         "organization_id": organization_id,
         "case_room_id": case_room_id,
         "strategy": strategy,
+        "want_documents": "document" in kinds,
+        "knowledge_kinds": knowledge_kinds,
         "q": query_vector,
         "k": k,
     }
-    rows = conn.execute(sql, params).fetchall()
+    with conn.transaction():
+        # set_config(..., true) is SET LOCAL with a bound parameter: it lasts until this transaction ends.
+        conn.execute("SELECT set_config('hnsw.iterative_scan', %s, true)", (iterative_scan,))
+        rows = conn.execute(sql, params).fetchall()
 
-    res = []
-    for row in rows:
-        res.append((StoredChunk(*row[:13]), row[13]))
-    return res
+    results = [(StoredChunk(*row[:13]), float(row[13])) for row in rows]
+    results.sort(key=lambda pair: pair[1], reverse=True)
+    return results
+
+
+def list_knowledge_chunks(conn: Connection, strategy: str) -> list[StoredChunk]:
+    """Every guideline and literature chunk of every library, for one strategy, in id order.
+
+    The in-memory BM25 index of the knowledge library is built from these; it filters by
+    organization at search time, so one index serves every organization.
+    """
+    sql = """SELECT id, case_room_id, organization_id, source_id, kind, title, doc_date,
+               part, parts, section, text, reference, published
+        FROM chunks
+        WHERE kind <> 'document' AND strategy = %(strategy)s
+        ORDER BY id"""
+    rows = conn.execute(sql, {"strategy": strategy}).fetchall()
+    return [StoredChunk(*row) for row in rows]
+
+
+def knowledge_version(conn: Connection, strategy: str) -> str:
+    """A string that changes whenever the knowledge library of this strategy changes.
+
+    Count, highest id and latest updated_at together: an insert raises the id and updated_at,
+    a delete lowers the count, and replacing a source does both.
+    """
+    row = conn.execute(
+        """SELECT count(*), coalesce(max(id), 0), coalesce(max(updated_at)::text, '')
+        FROM chunks WHERE kind <> 'document' AND strategy = %(strategy)s""",
+        {"strategy": strategy},
+    ).fetchone()
+    assert row is not None  # an aggregate without GROUP BY always returns one row
+    return f"{row[0]}:{row[1]}:{row[2]}"
 
 
 def get_source_hash(conn: Connection, source_id: str, organization_id: str | None, strategy: str) -> str | None:
+    """The content hash stored for one knowledge source in one library and strategy, or None if it was never ingested.
+
+    Only knowledge rows are read (kind is not 'document'), so a case document with the same id never
+    counts. A NULL hash (rows from before Bài 10) is returned as None too, so the source is ingested again."""
     sql = """
             SELECT content_sha256 FROM chunks
             WHERE source_id = %(source_id)s
@@ -221,7 +294,11 @@ def replace_knowledge_chunks(
     content_sha256: str,
     strategy: str,
 ) -> int:
+    """Replace every chunk of one knowledge source (one library, one strategy) in a single transaction.
 
+    Deletes the old rows with kind <> 'document' (never a case document, and also rows of an older kind
+    of the same id), then inserts one row per chunk with case_room_id NULL and the manifest metadata.
+    Returns the number of chunks inserted."""
     expected_shape = (len(chunks), 1024)
     if vectors.shape != expected_shape:
         raise ValueError(f"Expected vectors shape {expected_shape}; got {vectors.shape}")
@@ -286,6 +363,7 @@ def replace_knowledge_chunks(
 
 
 def list_knowledge_source_ids(conn: Connection, organization_id: str | None) -> set[str]:
+    """Every knowledge source id stored for one library (organization_id None = the shared one), all strategies."""
     sql_query = """SELECT DISTINCT source_id
                     FROM chunks
                     WHERE kind <> 'document'
@@ -315,3 +393,58 @@ def delete_knowledge_sources(conn: Connection, organization_id: str | None, sour
             {"organization_id": organization_id, "source_ids": list(source_ids)},
         )
     return cursor.rowcount
+
+
+def list_source_chunks(
+    conn: Connection, organization_id: str, case_room_id: str, source_id: str, strategy: str
+) -> list[StoredChunk]:
+    """Every chunk of one case document for one strategy, in part order (the input of build_source_graph)."""
+    sql = """SELECT id, case_room_id, organization_id, source_id, kind, title, doc_date,
+               part, parts, section, text, reference, published
+        FROM chunks
+        WHERE kind = 'document'
+          AND organization_id = %(organization_id)s
+          AND case_room_id = %(case_room_id)s
+          AND source_id = %(source_id)s
+          AND strategy = %(strategy)s
+        ORDER BY part"""
+    params = {
+        "organization_id": organization_id,
+        "case_room_id": case_room_id,
+        "source_id": source_id,
+        "strategy": strategy,
+    }
+    rows = conn.execute(sql, params).fetchall()
+    return [StoredChunk(*row) for row in rows]
+
+
+def get_chunks_by_ids(
+    conn: Connection, ids: Sequence[int], organization_id: str, case_room_id: str
+) -> list[StoredChunk]:
+    """The stored text of the chunk ids the graph returned, for one case only, in the order of `ids`.
+
+    The organization and case filter is repeated here although the Cypher query already applied
+    it: defense in depth, a graph bug must not leak another case's text. An id that comes back
+    with no row means the graph and Postgres disagree (a document deleted from one but not the
+    other): it is dropped with a warning instead of failing the request.
+    """
+    if not ids:
+        return []
+    sql = """SELECT id, case_room_id, organization_id, source_id, kind, title, doc_date,
+               part, parts, section, text, reference, published
+        FROM chunks
+        WHERE id = ANY(%(ids)s)
+          AND kind = 'document'
+          AND organization_id = %(organization_id)s
+          AND case_room_id = %(case_room_id)s"""
+    params = {"ids": list(ids), "organization_id": organization_id, "case_room_id": case_room_id}
+    by_id = {row[0]: StoredChunk(*row) for row in conn.execute(sql, params).fetchall()}
+    missing = [chunk_id for chunk_id in ids if chunk_id not in by_id]
+    if missing:
+        logger.warning(
+            "graph returned chunk ids %s not found in Postgres for organization %s, case room %s",
+            missing,
+            organization_id,
+            case_room_id,
+        )
+    return [by_id[chunk_id] for chunk_id in ids if chunk_id in by_id]

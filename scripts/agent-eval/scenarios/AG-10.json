@@ -1,0 +1,16 @@
+{
+  "id": "AG-10",
+  "description": "Lung function",
+  "language": "en",
+  "agendaQuestion": "Does the low FEV1 matter for surgical planning?",
+  "documents": [],
+  "expectedMissing": [
+    "pulmonary function",
+    "anesthesia assessment"
+  ],
+  "mustSearchBeforeDraft": true,
+  "expectedWrites": {
+    "min": 0,
+    "max": 3
+  }
+}

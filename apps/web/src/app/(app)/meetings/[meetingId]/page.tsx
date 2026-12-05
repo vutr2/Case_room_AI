@@ -18,6 +18,7 @@ import { getI18n } from "@/i18n/server";
 import { requireUser } from "@/server/auth/session";
 import { can } from "@/server/authz/permissions";
 import { listOrganizationMembers } from "@/server/services/cases";
+import { getLatestAgentRunForAgendaItem } from "@/server/services/agent-runs";
 import { getMeeting, listCasesForAgenda } from "@/server/services/meetings";
 
 export async function generateMetadata({ params }: { params: Promise<{ meetingId: string }> }): Promise<Metadata> {
@@ -36,6 +37,8 @@ export default async function MeetingPage({ params }: { params: Promise<{ meetin
   if (!meeting) notFound();
 
   const active = meeting.status === "SCHEDULED" || meeting.status === "IN_PROGRESS";
+  // The latest preparation-agent run of each agenda item (null when none, or the case is not visible).
+  const agentRuns = await Promise.all(meeting.agendaItems.map((item) => getLatestAgentRunForAgendaItem(user, item.id)));
   const canManage = can(user, "meeting.manage");
   const [members, candidates] = await Promise.all([
     listOrganizationMembers(user),
@@ -125,7 +128,7 @@ export default async function MeetingPage({ params }: { params: Promise<{ meetin
             <AgendaList
               meetingId={meeting.id}
               editable={canManage && active}
-              rows={meeting.agendaItems.map((item) => ({
+              rows={meeting.agendaItems.map((item, index) => ({
                 id: item.id,
                 caseRoomId: item.caseRoomId,
                 patientName: fmt.patientName(item.caseRoom.patient),
@@ -138,6 +141,7 @@ export default async function MeetingPage({ params }: { params: Promise<{ meetin
                 decision: item.decision,
                 briefReadiness: item.briefReadiness,
                 members: item.caseRoom.members.map((m) => ({ id: m.user.id, name: m.user.name })),
+                agentRun: agentRuns[index] ?? null,
               }))}
             />
           ) : (

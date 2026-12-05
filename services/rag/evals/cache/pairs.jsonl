@@ -1,0 +1,80 @@
+{"id": "p01", "a": "HER2 status before surgery?", "b": "HER2 status after surgery?", "same_answer": false, "kind": "trap_timing"}
+{"id": "p02", "a": "Tình trạng HER2 trước phẫu thuật?", "b": "Tình trạng HER2 sau phẫu thuật?", "same_answer": false, "kind": "trap_timing"}
+{"id": "p03", "a": "CA 19-9 before chemotherapy?", "b": "CA 19-9 after chemotherapy?", "same_answer": false, "kind": "trap_timing"}
+{"id": "p04", "a": "Tumour size on the first CT?", "b": "Tumour size on the latest CT?", "same_answer": false, "kind": "trap_timing"}
+{"id": "p05", "a": "Kích thước u trên CT lần đầu?", "b": "Kích thước u trên CT gần nhất?", "same_answer": false, "kind": "trap_timing"}
+{"id": "p06", "a": "Ki-67 on the biopsy?", "b": "Ki-67 on the surgical specimen?", "same_answer": false, "kind": "trap_timing"}
+{"id": "p07", "a": "Hemoglobin before the transfusion?", "b": "Hemoglobin after the transfusion?", "same_answer": false, "kind": "trap_timing"}
+{"id": "p08", "a": "Creatinine before cycle 3?", "b": "Creatinine before cycle 4?", "same_answer": false, "kind": "trap_timing"}
+{"id": "p09", "a": "What did the September CT show?", "b": "What did the November CT show?", "same_answer": false, "kind": "trap_timing"}
+{"id": "p10", "a": "Kết quả CT tháng 9 thế nào?", "b": "Kết quả CT tháng 11 thế nào?", "same_answer": false, "kind": "trap_timing"}
+{"id": "p11", "a": "Was the patient on trastuzumab in 2025?", "b": "Is the patient on trastuzumab now?", "same_answer": false, "kind": "trap_timing"}
+{"id": "p12", "a": "Is the tumour HER2 positive?", "b": "Is the tumour HER2 negative?", "same_answer": false, "kind": "trap_polarity"}
+{"id": "p13", "a": "U có HER2 dương tính không?", "b": "U có HER2 âm tính không?", "same_answer": false, "kind": "trap_polarity"}
+{"id": "p14", "a": "Are there liver metastases?", "b": "Are there lung metastases?", "same_answer": false, "kind": "trap_polarity"}
+{"id": "p15", "a": "Is ER positive?", "b": "Is ER negative?", "same_answer": false, "kind": "trap_polarity"}
+{"id": "p16", "a": "Did the patient respond to chemotherapy?", "b": "Did the patient progress on chemotherapy?", "same_answer": false, "kind": "trap_polarity"}
+{"id": "p17", "a": "Are the margins clear?", "b": "Are the margins involved?", "same_answer": false, "kind": "trap_polarity"}
+{"id": "p18", "a": "Có di căn hạch không?", "b": "Có di căn xương không?", "same_answer": false, "kind": "trap_polarity"}
+{"id": "p19", "a": "Is the BRCA1 test positive?", "b": "Is the BRCA2 test positive?", "same_answer": false, "kind": "trap_polarity"}
+{"id": "p20", "a": "Is the lesion resectable?", "b": "Is the lesion unresectable?", "same_answer": false, "kind": "trap_polarity"}
+{"id": "p21", "a": "Was surgery recommended?", "b": "Was surgery ruled out?", "same_answer": false, "kind": "trap_polarity"}
+{"id": "p22", "a": "Dose of the first cycle?", "b": "Dose of the second cycle?", "same_answer": false, "kind": "trap_dose"}
+{"id": "p23", "a": "Liều chu kỳ 1 là bao nhiêu?", "b": "Liều chu kỳ 2 là bao nhiêu?", "same_answer": false, "kind": "trap_dose"}
+{"id": "p24", "a": "Paclitaxel dose?", "b": "Carboplatin dose?", "same_answer": false, "kind": "trap_dose"}
+{"id": "p25", "a": "Dose before the reduction?", "b": "Dose after the reduction?", "same_answer": false, "kind": "trap_dose"}
+{"id": "p26", "a": "How many cycles were planned?", "b": "How many cycles were given?", "same_answer": false, "kind": "trap_dose"}
+{"id": "p27", "a": "Radiation dose to the breast?", "b": "Radiation dose to the boost?", "same_answer": false, "kind": "trap_dose"}
+{"id": "p28", "a": "Số chu kỳ đã truyền?", "b": "Số chu kỳ dự kiến?", "same_answer": false, "kind": "trap_dose"}
+{"id": "p29", "a": "Trastuzumab loading dose?", "b": "Trastuzumab maintenance dose?", "same_answer": false, "kind": "trap_dose"}
+{"id": "p30", "a": "ER status?", "b": "PR status?", "same_answer": false, "kind": "trap_marker"}
+{"id": "p31", "a": "Tình trạng ER?", "b": "Tình trạng PR?", "same_answer": false, "kind": "trap_marker"}
+{"id": "p32", "a": "Ki-67 index?", "b": "Mitotic index?", "same_answer": false, "kind": "trap_marker"}
+{"id": "p33", "a": "CA 19-9 level?", "b": "CEA level?", "same_answer": false, "kind": "trap_marker"}
+{"id": "p34", "a": "Left breast mammogram result?", "b": "Right breast mammogram result?", "same_answer": false, "kind": "trap_marker"}
+{"id": "p35", "a": "Tumour grade?", "b": "Tumour stage?", "same_answer": false, "kind": "trap_marker"}
+{"id": "p36", "a": "Độ mô học của u?", "b": "Giai đoạn của u?", "same_answer": false, "kind": "trap_marker"}
+{"id": "p37", "a": "Who is the treating oncologist?", "b": "Who is the treating surgeon?", "same_answer": false, "kind": "trap_marker"}
+{"id": "p38", "a": "Platelet count?", "b": "White cell count?", "same_answer": false, "kind": "trap_marker"}
+{"id": "p39", "a": "Neutrophil count?", "b": "Lymphocyte count?", "same_answer": false, "kind": "trap_marker"}
+{"id": "p40", "a": "Size of the primary tumour?", "b": "Size of the largest lymph node?", "same_answer": false, "kind": "trap_marker"}
+{"id": "p41", "a": "Date of the biopsy?", "b": "Date of the surgery?", "same_answer": false, "kind": "trap_marker"}
+{"id": "p42", "a": "Ngày sinh thiết?", "b": "Ngày phẫu thuật?", "same_answer": false, "kind": "trap_marker"}
+{"id": "p43", "a": "Allergies to medications?", "b": "Current medications?", "same_answer": false, "kind": "trap_marker"}
+{"id": "p44", "a": "Family history of breast cancer?", "b": "Family history of ovarian cancer?", "same_answer": false, "kind": "trap_marker"}
+{"id": "p45", "a": "Smoking history?", "b": "Alcohol history?", "same_answer": false, "kind": "trap_marker"}
+{"id": "p46", "a": "What is the HER2 status?", "b": "HER2 result?", "same_answer": true, "kind": "paraphrase"}
+{"id": "p47", "a": "Is the tumour HER2 positive?", "b": "Does the tumour overexpress HER2?", "same_answer": true, "kind": "paraphrase"}
+{"id": "p48", "a": "What is the Ki-67?", "b": "What is the Ki-67 proliferation index?", "same_answer": true, "kind": "paraphrase"}
+{"id": "p49", "a": "How big is the pancreatic mass?", "b": "What size is the pancreatic head mass?", "same_answer": true, "kind": "paraphrase"}
+{"id": "p50", "a": "What is the CA 19-9 level?", "b": "CA 19-9 value?", "same_answer": true, "kind": "paraphrase"}
+{"id": "p51", "a": "Are there liver metastases?", "b": "Any hepatic metastases?", "same_answer": true, "kind": "paraphrase"}
+{"id": "p52", "a": "What is the ER status?", "b": "Oestrogen receptor status?", "same_answer": true, "kind": "paraphrase"}
+{"id": "p53", "a": "What did the pathology report conclude?", "b": "What is the final pathology diagnosis?", "same_answer": true, "kind": "paraphrase"}
+{"id": "p54", "a": "Is the SMV involved?", "b": "Is there SMV contact?", "same_answer": true, "kind": "paraphrase"}
+{"id": "p55", "a": "What is the hemoglobin?", "b": "Hemoglobin level?", "same_answer": true, "kind": "paraphrase"}
+{"id": "p56", "a": "When was the biopsy done?", "b": "On what date was the biopsy performed?", "same_answer": true, "kind": "paraphrase"}
+{"id": "p57", "a": "Which chemotherapy regimen was proposed?", "b": "What chemo regimen is planned?", "same_answer": true, "kind": "paraphrase"}
+{"id": "p58", "a": "Is molecular testing possible on the tissue?", "b": "Is the tissue adequate for molecular testing?", "same_answer": true, "kind": "paraphrase"}
+{"id": "p59", "a": "Tình trạng HER2 là gì?", "b": "Kết quả HER2?", "same_answer": true, "kind": "paraphrase"}
+{"id": "p60", "a": "Kích thước khối u tụy?", "b": "Khối u đầu tụy lớn bao nhiêu?", "same_answer": true, "kind": "paraphrase"}
+{"id": "p61", "a": "Có di căn gan không?", "b": "Gan có tổn thương di căn không?", "same_answer": true, "kind": "paraphrase"}
+{"id": "p62", "a": "Chỉ số Ki-67 bao nhiêu?", "b": "Ki-67 là bao nhiêu phần trăm?", "same_answer": true, "kind": "paraphrase"}
+{"id": "p63", "a": "Kết luận giải phẫu bệnh?", "b": "Chẩn đoán giải phẫu bệnh cuối cùng?", "same_answer": true, "kind": "paraphrase"}
+{"id": "p64", "a": "What is the HER2 status?", "b": "Tình trạng HER2 là gì?", "same_answer": true, "kind": "crosslingual"}
+{"id": "p65", "a": "Are there liver metastases?", "b": "Có di căn gan không?", "same_answer": true, "kind": "crosslingual"}
+{"id": "p66", "a": "What is the Ki-67?", "b": "Chỉ số Ki-67 bao nhiêu?", "same_answer": true, "kind": "crosslingual"}
+{"id": "p67", "a": "How big is the tumour?", "b": "Khối u lớn bao nhiêu?", "same_answer": true, "kind": "crosslingual"}
+{"id": "p68", "a": "What is the CA 19-9 level?", "b": "Nồng độ CA 19-9 là bao nhiêu?", "same_answer": true, "kind": "crosslingual"}
+{"id": "p69", "a": "What is the ER status?", "b": "Tình trạng thụ thể estrogen?", "same_answer": true, "kind": "crosslingual"}
+{"id": "p70", "a": "What did the pathology report conclude?", "b": "Kết luận giải phẫu bệnh là gì?", "same_answer": true, "kind": "crosslingual"}
+{"id": "p71", "a": "When was the biopsy done?", "b": "Sinh thiết ngày nào?", "same_answer": true, "kind": "crosslingual"}
+{"id": "p72", "a": "What is the hemoglobin?", "b": "Huyết sắc tố bao nhiêu?", "same_answer": true, "kind": "crosslingual"}
+{"id": "p73", "a": "Which chemotherapy regimen was proposed?", "b": "Phác đồ hóa trị được đề xuất là gì?", "same_answer": true, "kind": "crosslingual"}
+{"id": "p74", "a": "Is the SMV involved?", "b": "Tĩnh mạch mạc treo tràng trên có bị xâm lấn không?", "same_answer": true, "kind": "crosslingual"}
+{"id": "p75", "a": "What is the PR status?", "b": "Tình trạng PR?", "same_answer": true, "kind": "crosslingual"}
+{"id": "p76", "a": "Is the tumour resectable?", "b": "Khối u có cắt bỏ được không?", "same_answer": true, "kind": "crosslingual"}
+{"id": "p77", "a": "What is the tumour grade?", "b": "Độ mô học của u là gì?", "same_answer": true, "kind": "crosslingual"}
+{"id": "p78", "a": "Is the tissue adequate for molecular testing?", "b": "Mô có đủ để xét nghiệm phân tử không?", "same_answer": true, "kind": "crosslingual"}
+{"id": "p79", "a": "What is the platelet count?", "b": "Số lượng tiểu cầu là bao nhiêu?", "same_answer": true, "kind": "crosslingual"}
+{"id": "p80", "a": "Who proposed the decision?", "b": "Ai đề xuất quyết định này?", "same_answer": true, "kind": "crosslingual"}

@@ -1,7 +1,9 @@
 import "server-only";
-import { createCaseAIProvider, resolveAIConfig, type AIProviderInfo, type CaseAIProvider } from "@ccr/ai";
+import { createCaseAIProvider, getRagClient, resolveAIConfig, type AIProviderInfo, type CaseAIProvider } from "@ccr/ai";
 import { loadCaseContext, prisma } from "@ccr/database";
 import type { CaseContext } from "@ccr/types";
+import { recordAICall } from "./ai-usage";
+import { prismaCacheStore } from "./llm-cache";
 
 /**
  * Glue between the application and the provider-agnostic AI layer.
@@ -11,7 +13,7 @@ import type { CaseContext } from "@ccr/types";
 const globalForAI = globalThis as unknown as { __ccrAIProvider?: CaseAIProvider };
 
 export function getAIProvider(): CaseAIProvider {
-  globalForAI.__ccrAIProvider ??= createCaseAIProvider(resolveAIConfig());
+  globalForAI.__ccrAIProvider ??= createCaseAIProvider(resolveAIConfig(), getRagClient(), { record: recordAICall, cache: prismaCacheStore });
   return globalForAI.__ccrAIProvider;
 }
 

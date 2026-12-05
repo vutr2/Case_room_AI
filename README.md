@@ -107,12 +107,16 @@ packages/
     src/prompts/       system + task prompts
     src/memory/        shared patient memory merge
     src/services/      CaseAIProvider interface, LLM-backed and offline demo implementations
+    src/gateway/       LLM gateway layers: tracing, metering, exact cache, router + circuit breaker
+    src/guards/        input (injection scan, invisible characters) and output guardrails
+    src/agents/        tumor board preparation agent (LangGraph.js), Postgres checkpointer
   database/            Prisma schema, migrations, client, synthetic seed data
   types/               shared domain types and schemas (no runtime dependencies on Prisma)
   ui/                  design system (shadcn/ui on Radix)
   config/              shared TypeScript configuration
 services/
-  rag/                 retrieval service (Python, FastAPI), in development: ingestion, hybrid retrieval, evals
+  rag/                 retrieval service (Python, FastAPI): ingestion, hybrid retrieval, graph, worker, evals, distill/
+scripts/               live AI checks, route eval, red team (redteam/), agent eval (agent-eval/)
 docs/                  architecture, AI layer, demo script
 ```
 
@@ -131,6 +135,24 @@ Next.js 16 (App Router, server actions, Turbopack) · React 19 · TypeScript · 
 - The audit log is append-only; the database rejects `UPDATE` and `DELETE` on audit rows.
 
 More detail in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## AI engineering: gateway, guardrails, distillation, agent
+
+Built in the course handouts 3 and 4. Every number below was measured on synthetic data; where a run is still to be done, the table says so instead of guessing.
+
+- **LLM gateway** (`packages/ai/src/gateway`). Every model call goes through layers in this order: tracing (OpenTelemetry), metering (one `AICall` row per call: tokens, cost, latency, never content), exact cache (per organization), and the router (large/small tier, fallback). The prices in `pricing.ts` are dated. A model without a price is recorded as cost *unknown*, never guessed. Results: [routing](services/rag/evals/results/routing.md) and [semantic cache](services/rag/evals/results/cache.md). For the semantic cache, no threshold passed the rule written before the run, so it stays off.
+- **Circuit breaker, one per process.** Five failures in a row open a tier for one minute. The state lives in memory, so several app instances each keep their own breaker. That is acceptable for fallback, but it is not a shared view of provider health.
+- **Queue and worker** (`services/rag/scripts/worker.py`). Slow retrieval-service jobs (graph build, deletion, cache purge) run in a Postgres-backed queue with claims and heartbeats. Several workers can run side by side.
+- **Guardrails, in layers.** Each one is tested, and none of them is enough on its own:
+  - invisible characters stripped at upload and in prompts;
+  - injection scan, with a flag in the UI;
+  - nonce-tagged document blocks (an HMAC of the content, so caching keeps working);
+  - a `suspect` attribute on flagged documents;
+  - output guards: foreign patient identifiers withheld, URLs stripped, overreach classifier.
+  
+  The red team has 55 synthetic attacks in 7 categories and runs nightly in CI ([results and threat model](services/rag/evals/results/redteam.md)). Cross-case leakage (XCS) and exfiltration (EXF) have zero tolerance.
+- **Distillation** (`services/rag/distill`). Teacher extractions of synthetic notes, split by document, are used to train a LoRA student on Apple Silicon (MLX-LM). The student is served by `mlx_lm.server` and plugged in with `EXTRACTION_MODEL=local:<name>`. The decision rule was written before any run ([distill.md](services/rag/evals/results/distill.md)). Results are pending the gold labels and the training run.
+- **Tumor board preparation agent** (`packages/ai/src/agents/tumor-board`, LangGraph.js). For an agenda item, the agent reads the case, searches, finds missing information and drafts a brief. It can also propose tasks, but a proposal stops the graph (`interrupt`) until a case member approves, edits or rejects it. Runs are checkpointed in Postgres (schema `agent_checkpoints`), so a pending approval survives a restart. Each run has limits on steps, cost and time, on top of the app's AI quota. Every step is audited (action names, counts and cost, never content). The model never supplies the organization, case or user. The eval compares the agent with a fixed pipeline over 20 scenarios, 6 of them with prompt injection ([agent.md](services/rag/evals/results/agent.md)).
 
 ## Tested configurations and known limitations
 

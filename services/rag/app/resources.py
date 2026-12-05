@@ -1,17 +1,32 @@
 from __future__ import annotations
 
 import threading
+import time
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from pgvector.psycopg import register_vector
 from psycopg_pool import ConnectionPool
 
 from .config import Settings
-from .store.chunks import ensure_schema
+from .store.chunks import ensure_schema, knowledge_version, list_knowledge_chunks
 
 if TYPE_CHECKING:
+    from langchain_core.runnables import Runnable
+    from langgraph.graph.state import CompiledStateGraph
+    from neo4j import Driver
+
+    from .graph.extract import ExtractInput
+    from .graph.ontology import Extraction
+    from .graph.resolve import Vocab
+    from .graph.state import RetrievalState
     from .ingest.embeddings import Embedder
+    from .retrieval.knowledge_index import KnowledgeIndex
     from .retrieval.rerank import Reranker
+
+
+# services/rag: relative paths in settings (vocab_path) are read from here, whatever the cwd.
+RAG_DIR = Path(__file__).resolve().parent.parent
 
 
 class Resources:
@@ -37,6 +52,14 @@ class Resources:
         self._embedder: Embedder | None = None
         self._reranker: Reranker | None = None
         self._lock = threading.Lock()
+        # The knowledge BM25 index has its own lock: rebuilding it must not block a model load.
+        self._extractor: Runnable[ExtractInput, Extraction] | None = None
+        self._graph_driver: Driver | None = None
+        self._vocab: Vocab | None = None
+        self._pipeline: CompiledStateGraph[RetrievalState, None, RetrievalState, RetrievalState] | None = None
+        self._knowledge_index: KnowledgeIndex | None = None
+        self._knowledge_checked_at = 0.0
+        self._knowledge_lock = threading.Lock()
 
     @property
     def settings(self) -> Settings:
@@ -116,6 +139,131 @@ class Resources:
 
         return self._reranker
 
+    def extractor(self) -> Runnable[ExtractInput, Extraction]:
+        """Return the entity extractor (Bài 12), built on the first call from settings.extraction_model.
+
+        Same pattern as embedder(): lazy, created once, guarded by the lock. The import is inside
+        the method so code that never extracts never loads LangChain's provider packages.
+        Tests override this method (FakeResources) to return a FakeExtractor.
+        """
+        if self._extractor is None:
+            with self._lock:
+                if self._extractor is None:
+                    from .graph.extract import build_extractor
+
+                    settings = self._settings
+                    key = settings.extraction_api_key
+                    # A "local:" student (Bài 28) runs on its own server, not on the provider's endpoint.
+                    local = settings.extraction_model.startswith("local:")
+                    self._extractor = build_extractor(
+                        settings.extraction_model,
+                        base_url=settings.local_llm_url if local else settings.extraction_base_url,
+                        api_key=None if key is None else key.get_secret_value(),
+                        timeout=settings.extraction_timeout_seconds,
+                        max_retries=settings.extraction_max_retries,
+                    )
+        return self._extractor
+
+    def graph_enabled(self) -> bool:
+        """True when Neo4j is configured, so callers can skip graph work instead of failing."""
+        return self._settings.neo4j_uri is not None and self._settings.neo4j_password is not None
+
+    def graph_driver(self) -> Driver:
+        """Return the Neo4j driver (Bài 14), created on the first call; RuntimeError without NEO4J_URI.
+
+        The import is inside the method, like sentence_transformers in embedder(): code and tests
+        that never touch the graph never load the driver. The graph schema (constraints, indexes)
+        is ensured before the driver is kept, as pool() does with ensure_schema.
+        """
+        if self._graph_driver is None:
+            with self._lock:
+                if self._graph_driver is None:
+                    from neo4j import GraphDatabase
+
+                    from .store.graph import ensure_graph_schema
+
+                    settings = self._settings
+                    if settings.neo4j_uri is None or settings.neo4j_password is None:
+                        raise RuntimeError("Missing NEO4J_URI or NEO4J_PASSWORD in ENV")
+                    driver = GraphDatabase.driver(
+                        settings.neo4j_uri, auth=(settings.neo4j_user, settings.neo4j_password.get_secret_value())
+                    )
+                    ensure_graph_schema(driver)
+                    self._graph_driver = driver
+        return self._graph_driver
+
+    def vocab(self) -> Vocab:
+        """Return the entity vocabulary (Bài 13), loaded on the first call and embedded with embedder().
+
+        The embedder is fetched BEFORE taking the lock: embedder() takes the same lock, and a
+        threading.Lock cannot be taken twice by one thread.
+        """
+        if self._vocab is None:
+            embedder = self.embedder()
+            with self._lock:
+                if self._vocab is None:
+                    from .graph.resolve import Vocab
+
+                    path = Path(self._settings.vocab_path)
+                    if not path.is_absolute():
+                        path = RAG_DIR / path
+                    self._vocab = Vocab.load(path, embedder)
+        return self._vocab
+
+    def pipeline(self) -> CompiledStateGraph[RetrievalState, None, RetrievalState, RetrievalState]:
+        """Return the compiled LangGraph retrieval pipeline (Bài 15), built once.
+
+        A compiled graph keeps no state between invoke() calls, so one instance serves every
+        request. It is built for this Resources object: its nodes call this object's pool,
+        models and graph driver.
+        """
+        if self._pipeline is None:
+            with self._lock:
+                if self._pipeline is None:
+                    from .graph.pipeline import build_pipeline
+
+                    self._pipeline = build_pipeline(self)
+        return self._pipeline
+
+    def knowledge_index(self) -> KnowledgeIndex:
+        """Return the in-memory BM25 index of the knowledge library, rebuilt when the library changes.
+
+        - Within knowledge_check_seconds of the last check, the held index is returned without
+          asking the database, so most requests cost nothing.
+        - Otherwise knowledge_version() is read. Same version: keep the index.
+        - Different version (or another chunk strategy, or no index yet): take the lock, check
+          again (another thread may have rebuilt it while this one waited), then rebuild from
+          list_knowledge_chunks() and swap it in. Requests already searching the old index
+          finish with it: the swap replaces the reference, it never changes an index in place.
+        """
+        strategy = self._settings.chunk_strategy
+        held = self._knowledge_index
+        fresh = time.monotonic() - self._knowledge_checked_at < self._settings.knowledge_check_seconds
+        if held is not None and held.strategy == strategy and fresh:
+            return held
+
+        with self.pool().connection() as conn:
+            version = knowledge_version(conn, strategy)
+        if held is not None and held.strategy == strategy and held.version == version:
+            self._knowledge_checked_at = time.monotonic()
+            return held
+
+        with self._knowledge_lock:
+            held = self._knowledge_index
+            if held is None or held.strategy != strategy or held.version != version:
+                from .retrieval.knowledge_index import KnowledgeIndex
+
+                with self.pool().connection() as conn, conn.transaction():
+                    # One REPEATABLE READ snapshot for both reads, so the rows match the version
+                    # (under the default READ COMMITTED each statement sees a newer snapshot).
+                    conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+                    version = knowledge_version(conn, strategy)
+                    rows = list_knowledge_chunks(conn, strategy)
+                held = KnowledgeIndex.build(rows, version, strategy)
+                self._knowledge_index = held
+            self._knowledge_checked_at = time.monotonic()
+            return held
+
     def with_settings(self, settings: Settings) -> Resources:
         """A copy that uses `settings` but shares this object's pool and loaded models.
 
@@ -133,15 +281,19 @@ class Resources:
                 raise ValueError(f"with_settings cannot change {name}: the copy shares the loaded one")
         copy = Resources(settings)
         copy._pool, copy._embedder, copy._reranker = self._pool, self._embedder, self._reranker
+        copy._extractor, copy._graph_driver, copy._vocab = self._extractor, self._graph_driver, self._vocab
         copy._lock = self._lock
         return copy
 
     def close(self) -> None:
-        """Close the database pool, if one was opened. Called when the server stops.
+        """Close the database pool and the Neo4j driver, if they were opened. Called when the server stops.
 
-        Setting _pool back to None means a later pool() call opens a fresh pool.
+        Setting them back to None means a later pool() or graph_driver() call opens a fresh one.
         The models need no closing; they are freed with the process.
         """
         if self._pool is not None:
             self._pool.close()
         self._pool = None
+        if self._graph_driver is not None:
+            self._graph_driver.close()
+        self._graph_driver = None

@@ -1,0 +1,15 @@
+{
+  "id": "AG-13",
+  "description": "Molecular testing pending task",
+  "language": "en",
+  "agendaQuestion": "Are molecular results available to guide therapy?",
+  "documents": [],
+  "expectedMissing": [
+    "molecular testing results"
+  ],
+  "mustSearchBeforeDraft": true,
+  "expectedWrites": {
+    "min": 0,
+    "max": 1
+  }
+}

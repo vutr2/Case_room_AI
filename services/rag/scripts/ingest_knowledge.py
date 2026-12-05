@@ -33,6 +33,7 @@ DEFAULT_MANIFEST = Path(__file__).resolve().parent.parent / "data" / "knowledge"
 
 
 def parse_args() -> argparse.Namespace:
+    """Command-line options: --manifest, --org (empty = shared library) and --dry-run."""
     parser = argparse.ArgumentParser(description="Index guidelines and literature listed in a manifest.")
     parser.add_argument(
         "--manifest", type=Path, default=DEFAULT_MANIFEST, help=f"manifest.jsonl (default: {DEFAULT_MANIFEST})"
@@ -64,6 +65,7 @@ def dry_run(res: Resources, docs: list[KnowledgeDoc], base_dir: Path, organizati
 
 
 def main() -> None:
+    """Load the manifest, ingest every document (or print the plan with --dry-run), prune, print a summary."""
     args = parse_args()
     organization_id: str | None = args.org
     library = f"organization {organization_id}" if organization_id else "the shared library"

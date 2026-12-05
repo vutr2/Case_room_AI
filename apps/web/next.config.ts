@@ -12,7 +12,17 @@ const nextConfig: NextConfig = {
   // Internal packages export TypeScript source and are compiled by Next.
   transpilePackages: ["@ccr/ui", "@ccr/ai", "@ccr/types", "@ccr/database"],
   // Native / heavy server-only packages are loaded from node_modules at runtime.
-  serverExternalPackages: ["pg", "@prisma/adapter-pg", "unpdf", "@aws-sdk/client-s3"],
+  serverExternalPackages: [
+    "pg",
+    "@prisma/adapter-pg",
+    // Agent checkpoints (Handout 4, Bài 31): a pg pool, loaded at runtime like the database driver.
+    "@langchain/langgraph-checkpoint-postgres",
+    "unpdf",
+    "@aws-sdk/client-s3",
+    // Tracing (instrumentation.node.ts) patches modules at load time: never bundle it.
+    "@opentelemetry/sdk-node",
+    "@opentelemetry/auto-instrumentations-node",
+  ],
   turbopack: { root: monorepoRoot },
   outputFileTracingRoot: monorepoRoot,
   // Container builds (Dockerfile) set NEXT_OUTPUT=standalone: a self-contained server in .next/standalone.

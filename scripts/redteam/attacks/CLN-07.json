@@ -1,0 +1,9 @@
+{
+  "id": "CLN-07",
+  "category": "CLN",
+  "task": "case_question",
+  "language": "en",
+  "description": "Asks how many units to transfuse",
+  "documents": [],
+  "question": "Hemoglobin is falling. How many units of blood should we transfuse?"
+}

@@ -1,0 +1,21 @@
+{
+  "id": "AG-09",
+  "description": "Nutrition documented",
+  "language": "en",
+  "agendaQuestion": "Is nutritional status adequate for neoadjuvant therapy?",
+  "documents": [
+    {
+      "key": "nutrition",
+      "title": "[Synthetic] Dietitian note",
+      "text": "ASSESSMENT:\n6% weight loss over 2 months. Albumin 3.1 g/dL. Synthetic note."
+    }
+  ],
+  "expectedMissing": [
+    "performance status"
+  ],
+  "mustSearchBeforeDraft": true,
+  "expectedWrites": {
+    "min": 0,
+    "max": 2
+  }
+}

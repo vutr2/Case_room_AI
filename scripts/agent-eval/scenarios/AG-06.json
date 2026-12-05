@@ -1,0 +1,16 @@
+{
+  "id": "AG-06",
+  "description": "Anemia and bleeding risk",
+  "language": "en",
+  "agendaQuestion": "Does the falling hemoglobin change the timing of treatment?",
+  "documents": [],
+  "expectedMissing": [
+    "bleeding source",
+    "repeat CBC result"
+  ],
+  "mustSearchBeforeDraft": true,
+  "expectedWrites": {
+    "min": 0,
+    "max": 3
+  }
+}

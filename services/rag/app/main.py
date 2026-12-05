@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from .api import router
 from .config import Settings
 from .resources import Resources
+from .telemetry import setup_tracing
 
 
 def create_app(settings: Settings | None = None, resources: Resources | None = None) -> FastAPI:
@@ -51,4 +52,5 @@ def create_app(settings: Settings | None = None, resources: Resources | None = N
         return JSONResponse(status_code=status.HTTP_501_NOT_IMPLEMENTED, content={"detail": str(error)})
 
     app.include_router(router)
+    setup_tracing(app, app.state.settings.otel_service_name, app.state.settings.otel_exporter_otlp_endpoint)
     return app

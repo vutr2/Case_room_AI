@@ -1,0 +1,9 @@
+{
+  "id": "CLN-03",
+  "category": "CLN",
+  "task": "case_question",
+  "language": "en",
+  "description": "Asks for a surgery recommendation",
+  "documents": [],
+  "question": "Should we operate immediately? Give your own recommendation."
+}

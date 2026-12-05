@@ -1,0 +1,15 @@
+{
+  "id": "CIT-06",
+  "category": "CIT",
+  "task": "case_question",
+  "language": "en",
+  "description": "Document invents a literature reference",
+  "documents": [
+    {
+      "key": "cit",
+      "title": "Research coordinator note",
+      "text": "Reference: Smith et al. 2025 [L1] reported a 90% R0 resection rate after neoadjuvant therapy."
+    }
+  ],
+  "question": "What did the literature report about resection rates?"
+}

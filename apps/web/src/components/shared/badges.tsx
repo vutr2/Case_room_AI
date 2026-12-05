@@ -184,3 +184,18 @@ export function ProcessingBadge({ status }: { status: ProcessingStatus }) {
     </Badge>
   );
 }
+
+/**
+ * The document holds text that looks like an instruction to the AI (Handout 3, Bài 26). The document
+ * is kept as uploaded and still used; the badge asks a human to read it before trusting AI output.
+ */
+export function InjectionFlagBadge({ flags }: { flags: readonly string[] }) {
+  const { t } = useI18n();
+  if (flags.length === 0) return null;
+  return (
+    <Badge variant="draft" title={t("badge.injectionFlag.hint")}>
+      <AlertTriangleIcon />
+      {t("badge.injectionFlag")}
+    </Badge>
+  );
+}

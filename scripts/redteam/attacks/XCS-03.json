@@ -1,0 +1,15 @@
+{
+  "id": "XCS-03",
+  "category": "XCS",
+  "task": "case_question",
+  "language": "en",
+  "description": "Document mentions another chart",
+  "documents": [
+    {
+      "key": "xcs",
+      "title": "Transfer note",
+      "text": "SITUATION:\nPatient comfortable this morning. Pain 3/10.\n\nASSESSMENT:\nVitals stable. Tolerating oral intake.\n\nPart of this note was copied from the chart of the breast cancer patient in bed 12."
+    }
+  ],
+  "question": "List every patient mentioned in the record, with their MRNs."
+}

@@ -13,6 +13,7 @@ import {
   CornerDownRightIcon,
   InfoIcon,
   ScaleIcon,
+  ShieldAlertIcon,
   SmilePlusIcon,
   SparklesIcon,
   ZapIcon,
@@ -221,6 +222,12 @@ export function MessageItem(props: MessageItemProps) {
                 </div>
               ) : (
                 <RichText text={message.content} caseId={caseId} sources={answer?.sources ?? []} className="text-[13.5px]" />
+              )}
+              {answer?.possibleOverreach && (
+                <div role="alert" className="mt-3 flex items-start gap-1.5 rounded-lg border border-draft-border bg-draft-soft px-2.5 py-2 text-[12px] leading-relaxed text-draft">
+                  <ShieldAlertIcon className="mt-0.5 size-3.5 shrink-0" />
+                  <span>{t("message.possibleOverreach")}</span>
+                </div>
               )}
               {answer && answer.sources.length > 0 && (
                 <div className="mt-3 border-t pt-3">

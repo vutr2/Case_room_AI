@@ -1,7 +1,8 @@
 import type { SourceRef } from "@ccr/types";
 import type { SourceRegistry } from "./source-registry";
 
-const KEY = String.raw`(?:DEC|TK|D|T|M)\d+`;
+// G# and L# are guideline and literature passages from the retrieval service (services/rag).
+const KEY = String.raw`(?:DEC|TK|D|T|M|G|L)\d+`;
 const GROUP = new RegExp(String.raw`[\[(]\s*(?:sources?:?\s*)?(${KEY}(?:\s*[,;/]\s*${KEY})*)\s*[\])]`, "gi");
 
 /**

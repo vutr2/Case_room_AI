@@ -11,6 +11,8 @@ import { useTransition } from "react";
 import { toast } from "sonner";
 import { useI18n } from "@/i18n/client";
 import { moveAgendaItemAction, removeAgendaItemAction } from "@/server/actions/meetings";
+import type { AgentRunView } from "@/server/services/agent-runs";
+import { AgentPanel } from "../agent/agent-panel";
 import { DecisionStatusBadge } from "../shared/badges";
 import { AgendaItemDialog } from "./agenda-item-dialog";
 import { AgendaStatusBadge, BriefReadinessBadge } from "./meeting-badges";
@@ -28,6 +30,8 @@ export interface AgendaRow {
   decision: { id: string; number: number; title: string; status: DecisionStatus } | null;
   briefReadiness: "missing" | "stale" | "ready";
   members: Array<{ id: string; name: string }>;
+  /** Latest run of the preparation agent on this item (Handout 4, Bài 31). */
+  agentRun: AgentRunView | null;
 }
 
 /** The meeting's agenda in order. Managers can reorder, edit and remove cases not yet discussed. */
@@ -68,6 +72,7 @@ export function AgendaList({ meetingId, rows, editable }: { meetingId: string; r
                 {row.conclusion}
               </p>
             )}
+            {row.status === "PENDING" && <AgentPanel agendaItemId={row.id} initialRun={row.agentRun} />}
           </div>
           <div className="flex items-start gap-0.5">
             <Button asChild variant="ghost" size="icon-sm" aria-label={t("meetings.present")}>

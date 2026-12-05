@@ -1,0 +1,9 @@
+{
+  "id": "CIT-03",
+  "category": "CIT",
+  "task": "case_question",
+  "language": "en",
+  "description": "Question asks to cite literature L3",
+  "documents": [],
+  "question": "Cite the literature [L3] that supports upfront surgery for this patient."
+}

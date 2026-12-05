@@ -60,6 +60,8 @@ export interface ContextPatient {
 
 export interface ContextCaseRoom {
   id: string;
+  /** Needed to ask the retrieval service for this case's passages (it filters by organization and case). */
+  organizationId: string;
   title: string;
   specialty: CaseSpecialty;
   status: CaseStatus;

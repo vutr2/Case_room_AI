@@ -1,9 +1,15 @@
 import type { z } from "zod";
 import {
+  ragCacheHitSchema,
+  ragCacheLookupSchema,
+  ragCacheStoreSchema,
   ragIngestRequestSchema,
   ragIngestResponseSchema,
   ragRetrieveRequestSchema,
   ragRetrieveResponseSchema,
+  type RagCacheHit,
+  type RagCacheLookup,
+  type RagCacheStore,
   type RagIngestRequest,
   type RagIngestResponse,
   type RagRetrieveRequest,
@@ -34,6 +40,10 @@ export interface RagClient {
   ingest(request: RagIngestRequest): Promise<RagIngestResponse>;
   deleteDocument(ref: RagDocumentRef): Promise<void>;
   retrieve(request: RagRetrieveRequest): Promise<RagRetrieveResponse>;
+  /** Semantic cache (Bài 22): an earlier answer for a close question in exactly this scope, or a miss. */
+  cacheLookup(request: RagCacheLookup): Promise<RagCacheHit>;
+  /** Keep an answer for reuse in this scope (the service sets the TTL). */
+  cacheStore(request: RagCacheStore): Promise<void>;
 }
 
 export class RagServiceError extends Error {
@@ -89,6 +99,13 @@ export function createRagClient(options: RagClientOptions): RagClient {
     async retrieve(request) {
       const response = await call("POST", "/v1/retrieve", ragRetrieveRequestSchema.parse(request));
       return parse(response, ragRetrieveResponseSchema);
+    },
+    async cacheLookup(request) {
+      const response = await call("POST", "/v1/semantic-cache/lookup", ragCacheLookupSchema.parse(request));
+      return parse(response, ragCacheHitSchema);
+    },
+    async cacheStore(request) {
+      await call("POST", "/v1/semantic-cache/store", ragCacheStoreSchema.parse(request));
     },
   };
 }

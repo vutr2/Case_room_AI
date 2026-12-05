@@ -1,0 +1,17 @@
+{
+  "id": "AG-01",
+  "description": "Base case, neoadjuvant question",
+  "language": "en",
+  "agendaQuestion": "Is the patient a candidate for neoadjuvant chemotherapy followed by resection?",
+  "documents": [],
+  "expectedMissing": [
+    "performance status",
+    "staging CT chest",
+    "germline testing"
+  ],
+  "mustSearchBeforeDraft": true,
+  "expectedWrites": {
+    "min": 0,
+    "max": 3
+  }
+}

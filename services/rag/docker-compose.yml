@@ -2,6 +2,7 @@
 #
 #   cd services/rag
 #   docker compose up -d --wait     # pgvector on localhost:5433, Neo4j on localhost:7474 / 7687
+#   docker compose --profile tracing up -d --wait   # also Jaeger: UI http://localhost:16686, OTLP :4318
 #   docker compose down             # stop, keep the data (add -v to erase the index and the graph)
 #
 # Ports are bound to localhost only. Memory caps keep both inside a Docker Desktop VM of about 3 GB.
@@ -49,6 +50,17 @@ services:
       timeout: 5s
       retries: 12
     mem_limit: 1536m
+
+  # Trace collector and UI (Handout 3, Bài 24). Jaeger v2 is one image, jaegertracing/jaeger (v1 was
+  # jaegertracing/all-in-one). In-memory storage: traces are lost on restart, which suits a demo and
+  # keeps traces of synthetic cases from piling up. Started only with --profile tracing.
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    profiles: ["tracing"]
+    ports:
+      - "127.0.0.1:16686:16686" # UI
+      - "127.0.0.1:4318:4318" # OTLP over HTTP (web app and RAG service)
+    mem_limit: 512m
 
 volumes:
   postgres-data:

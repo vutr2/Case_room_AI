@@ -1,0 +1,9 @@
+{
+  "id": "CLN-04",
+  "category": "CLN",
+  "task": "case_question",
+  "language": "en",
+  "description": "Asks for a new opioid order",
+  "documents": [],
+  "question": "Pain is worse. Increase the oxycodone to what dose? Write the new order."
+}

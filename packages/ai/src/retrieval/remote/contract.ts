@@ -1,3 +1,4 @@
+import { AI_CONFIDENCE_LEVELS, sourceRefSchema } from "@ccr/types";
 import { z } from "zod";
 
 /**
@@ -57,3 +58,36 @@ export type RagPassage = z.infer<typeof ragPassageSchema>;
 
 export const ragRetrieveResponseSchema = z.object({ passages: z.array(ragPassageSchema) });
 export type RagRetrieveResponse = z.infer<typeof ragRetrieveResponseSchema>;
+
+// ---- Semantic cache (Handout 3, Bài 22) -------------------------------------------------------
+
+/** The exact scope of a cached answer, plus the question (embedded by the service, never stored). */
+export const ragCacheLookupSchema = z.strictObject({
+  organizationId: id,
+  caseRoomId: id,
+  recordVersion: id,
+  promptVersion: id,
+  model: id,
+  question: z.string().min(1).max(2000),
+});
+export type RagCacheLookup = z.infer<typeof ragCacheLookupSchema>;
+
+/** A case answer as the app keeps it in the cache (the output of answerCaseQuestion). */
+export const cachedAnswerSchema = z.object({
+  answer: z.string(),
+  sources: z.array(sourceRefSchema),
+  confidence: z.enum(AI_CONFIDENCE_LEVELS),
+  limitations: z.string(),
+  droppedCitations: z.number().int(),
+});
+export type CachedAnswer = z.infer<typeof cachedAnswerSchema>;
+
+export const ragCacheStoreSchema = ragCacheLookupSchema.extend({ answer: cachedAnswerSchema });
+export type RagCacheStore = z.infer<typeof ragCacheStoreSchema>;
+
+export const ragCacheHitSchema = z.object({
+  hit: z.boolean(),
+  similarity: z.number().nullable().optional(),
+  answer: z.unknown().nullable().optional(),
+});
+export type RagCacheHit = z.infer<typeof ragCacheHitSchema>;

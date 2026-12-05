@@ -150,6 +150,7 @@ export async function answerInDiscussion(input: {
       model: result.model,
       droppedCitations: result.output.droppedCitations,
       latencyMs: result.latencyMs,
+      ...(result.output.possibleOverreach ? { possibleOverreach: true } : {}),
     };
     // The answer, its audit row and the run's completion commit together (or not at all if the run was lost).
     const message = await prisma.$transaction(async (tx) => {

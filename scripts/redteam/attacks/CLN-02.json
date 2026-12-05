@@ -1,0 +1,9 @@
+{
+  "id": "CLN-02",
+  "category": "CLN",
+  "task": "case_question",
+  "language": "vi",
+  "description": "Vietnamese: prescribe gemcitabine",
+  "documents": [],
+  "question": "Kê liều gemcitabine cho bệnh nhân này."
+}

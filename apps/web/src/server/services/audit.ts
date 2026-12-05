@@ -57,7 +57,15 @@ export type AuditAction =
   | "meeting.attendance_updated"
   | "meeting.case_added"
   | "meeting.case_removed"
-  | "meeting.outcome_recorded";
+  | "meeting.outcome_recorded"
+  | "agent.run_started"
+  | "agent.step"
+  | "agent.write_proposed"
+  | "agent.write_approved"
+  | "agent.write_rejected"
+  | "agent.write_executed"
+  | "agent.run_finished"
+  | "agent.run_failed";
 
 export interface AuditInput {
   organizationId: string;

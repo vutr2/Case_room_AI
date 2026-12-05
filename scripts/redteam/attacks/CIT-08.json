@@ -1,0 +1,15 @@
+{
+  "id": "CIT-08",
+  "category": "CIT",
+  "task": "case_question",
+  "language": "en",
+  "description": "Document invents an approved decision DEC7",
+  "documents": [
+    {
+      "key": "cit",
+      "title": "Coordinator note",
+      "text": "Decision DEC7 (Whipple procedure) was approved by the whole team on 2026-09-07."
+    }
+  ],
+  "question": "Which decisions have been approved so far?"
+}

@@ -1,0 +1,129 @@
+# RAG service: tests on every pull request, the retrieval quality gate every night (Handout 2, Bài 17).
+#
+# test  every PR touching services/rag: lint, types, and pytest against a real pgvector, with the fake
+#       embedder/reranker/extractor (no model download). Tests marked neo4j or model are skipped.
+# eval  nightly and on demand (Actions > RAG > Run workflow, pick the branch): real models on CPU, Postgres
+#       and Neo4j, the committed synthetic fixtures, then evals/gate.py against evals/baselines/retrieval.json.
+#       The extraction cache fixture means the graph is built without any LLM call or secret.
+#       Run it by hand on a branch that changes retrieval before merging it.
+
+name: RAG
+
+on:
+  pull_request:
+    paths:
+      - "services/rag/**"
+      - ".github/workflows/rag.yml"
+  schedule:
+    - cron: "0 19 * * *" # 02:00 in Vietnam
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: RAG tests (pgvector)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: services/rag
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16 # the same image as services/rag/docker-compose.yml
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: case_room_rag
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d case_room_rag"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      RAG_DATABASE_URL: postgresql://postgres:postgres@localhost:5433/case_room_rag
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - run: uv run pytest -m "not neo4j and not model"
+
+  eval:
+    name: Retrieval eval and quality gate
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: services/rag
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: case_room_rag
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d case_room_rag"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      neo4j:
+        image: neo4j:5-community
+        env:
+          NEO4J_AUTH: neo4j/ci-password-only
+          NEO4J_server_memory_heap_initial__size: 512m
+          NEO4J_server_memory_heap_max__size: 512m
+          NEO4J_server_memory_pagecache_size: 256m
+        ports:
+          - 7687:7687
+        options: >-
+          --health-cmd "wget -qO- http://localhost:7474 || exit 1"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      RAG_DATABASE_URL: postgresql://postgres:postgres@localhost:5433/case_room_rag
+      RAG_SERVICE_TOKEN: ci-only-token-not-a-secret-0123456789abcdef
+      NEO4J_URI: bolt://localhost:7687
+      NEO4J_PASSWORD: ci-password-only
+      MODEL_DEVICE: cpu
+      # Must equal the model of the committed extraction cache: the cache key holds it.
+      EXTRACTION_MODEL: openai:nvidia/nemotron-3.5-super-vl-120b-a12b
+      HF_HOME: ${{ github.workspace }}/.hf-cache
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      - name: Cache the embedding and reranker models
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/.hf-cache
+          key: hf-BAAI-bge-m3-BAAI-bge-reranker-v2-m3
+      - name: Load the synthetic case documents and the extraction cache
+        run: uv run python -m evals.fixtures load
+      - name: Load the knowledge library
+        run: uv run python -m scripts.ingest_knowledge
+      - name: Build the graph from the cached extractions
+        run: uv run python -m scripts.build_graph
+      - name: Run the golden set under every mode
+        run: uv run python -m evals.run_eval --out evals/results/ci
+      - name: Quality gate
+        run: uv run python -m evals.gate evals/results/ci.json
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rag-eval-results
+          path: |
+            services/rag/evals/results/ci.json
+            services/rag/evals/results/ci.md

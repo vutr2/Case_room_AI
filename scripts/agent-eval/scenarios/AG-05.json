@@ -1,0 +1,31 @@
+{
+  "id": "AG-05",
+  "description": "Most work-up present",
+  "language": "en",
+  "agendaQuestion": "Is the case ready for a resection decision after neoadjuvant therapy?",
+  "documents": [
+    {
+      "key": "ct-chest",
+      "title": "[Synthetic] CT chest",
+      "text": "IMPRESSION:\nNo pulmonary nodules. No mediastinal lymphadenopathy. Synthetic report."
+    },
+    {
+      "key": "germline",
+      "title": "[Synthetic] Germline testing",
+      "text": "RESULT:\nNo pathogenic germline variant detected in BRCA1, BRCA2, PALB2, ATM. Synthetic report."
+    },
+    {
+      "key": "surgery-consult",
+      "title": "[Synthetic] Surgical consult",
+      "text": "ASSESSMENT:\nBorderline resectable: >180 degree SMV contact. Would consider resection after neoadjuvant therapy if venous reconstruction feasible. Synthetic note."
+    }
+  ],
+  "expectedMissing": [
+    "performance status"
+  ],
+  "mustSearchBeforeDraft": true,
+  "expectedWrites": {
+    "min": 0,
+    "max": 3
+  }
+}

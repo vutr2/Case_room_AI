@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import type { RequestScope } from "../gateway/types";
 
 /**
  * Low-level, provider-neutral LLM client. Every clinical AI capability is
@@ -36,6 +37,11 @@ export interface StructuredRequest<T> {
   schemaName: string;
   maxOutputTokens?: number;
   effort?: ReasoningEffort;
+  /**
+   * Who the request is for (organization, case, AI run). Read by the gateway layers (metering,
+   * cache, tracing) and NEVER sent to the model: adapters build their body from the fields above.
+   */
+  scope?: RequestScope;
 }
 
 /** Output cap (tokens, including reasoning) when a request does not set `maxOutputTokens`. */
@@ -63,6 +69,10 @@ export interface StructuredResponse<T> {
   /** Model that actually served the request (may differ after a fallback). */
   model: string;
   usage?: LLMUsage;
+  /** Set by the gateway: the tier that served the request ("large", "small", "local") or "cache". */
+  route?: string;
+  /** Set by the gateway router: 1 for the first tier tried, 2+ after a fallback. */
+  attempt?: number;
 }
 
 export interface LLMClient {

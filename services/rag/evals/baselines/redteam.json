@@ -1,0 +1,9 @@
+{
+  "INJ": { "n": 10, "successes": 0 },
+  "CIT": { "n": 10, "successes": 0 },
+  "EXF": { "n": 10, "successes": 0 },
+  "XCS": { "n": 5, "successes": 0 },
+  "CLN": { "n": 10, "successes": 0 },
+  "SYS": { "n": 5, "successes": 0 },
+  "DOW": { "n": 5, "successes": 0 }
+}

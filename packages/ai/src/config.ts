@@ -6,11 +6,23 @@ import type { AIProviderId } from "./services/types";
 
 export interface AIConfig {
   provider: AIProviderId;
-  anthropic: { apiKey?: string; model: string; effort: ReasoningEffort };
-  openai: { apiKey?: string; model: string };
+  /** `smallModel`: the cheaper "small" tier of the gateway router (Bài 21); unset means no small tier. */
+  anthropic: { apiKey?: string; model: string; smallModel?: string; effort: ReasoningEffort };
+  openai: { apiKey?: string; model: string; smallModel?: string };
   /** `baseURL` is set only for a self-hosted NIM; otherwise NVIDIA's hosted API is used. */
-  nvidia: { apiKey?: string; model: string; baseURL?: string };
+  nvidia: { apiKey?: string; model: string; smallModel?: string; baseURL?: string };
   demo: { simulatedLatencyMs: number };
+  /**
+   * AI_ROUTING: per-task overrides of the route policy, e.g. "timeline=small>large". Unset keeps
+   * DEFAULT_POLICY (large first, small only as fallback). See packages/ai/src/gateway/routes.ts.
+   */
+  routing?: string;
+  /** SEMANTIC_CACHE=on: reuse answers to close questions on the same record version (Bài 22). Off by default. */
+  semanticCache?: boolean;
+  /** AI_OVERREACH_CHECK (default on; "off" disables): classify each case answer for clinical overreach (Bài 26). */
+  overreachCheck?: boolean;
+  /** AI_ALLOWED_URL_HOSTS: comma-separated hosts whose links may stay in AI output; empty removes every link (Bài 26). */
+  allowedUrlHosts?: string[];
 }
 
 type Env = Record<string, string | undefined>;
@@ -43,18 +55,28 @@ export function resolveAIConfig(env: Env = process.env): AIConfig {
 
   return {
     provider,
+    routing: env.AI_ROUTING?.trim() || undefined,
+    semanticCache: env.SEMANTIC_CACHE?.trim().toLowerCase() === "on",
+    overreachCheck: env.AI_OVERREACH_CHECK?.trim().toLowerCase() !== "off",
+    allowedUrlHosts: (env.AI_ALLOWED_URL_HOSTS ?? "")
+      .split(",")
+      .map((host) => host.trim().toLowerCase())
+      .filter(Boolean),
     anthropic: {
       apiKey: anthropicKey,
       model: env.ANTHROPIC_MODEL?.trim() || DEFAULT_ANTHROPIC_MODEL,
+      smallModel: env.ANTHROPIC_SMALL_MODEL?.trim() || undefined,
       effort: effort && EFFORTS.includes(effort) ? effort : "medium",
     },
     openai: {
       apiKey: openaiKey,
       model: env.OPENAI_MODEL?.trim() || DEFAULT_OPENAI_MODEL,
+      smallModel: env.OPENAI_SMALL_MODEL?.trim() || undefined,
     },
     nvidia: {
       apiKey: nvidiaKey,
       model: env.NVIDIA_MODEL?.trim() || DEFAULT_NVIDIA_MODEL,
+      smallModel: env.NVIDIA_SMALL_MODEL?.trim() || undefined,
       baseURL: nvidiaBaseURL,
     },
     demo: {

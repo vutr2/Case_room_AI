@@ -1,9 +1,13 @@
 """HTTP routes. Thin: validate, call the pipeline, return the contract model."""
 
+from datetime import timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Response, status
 
+from .cache.semantic import CacheHit, CacheLookup, CacheStore
+from .cache.semantic import lookup as cache_lookup
+from .cache.semantic import store as cache_store
 from .ingest import delete_document, ingest_document
 from .resources import Resources
 from .retrieval import retrieve
@@ -21,7 +25,12 @@ def get_resources(request: Request) -> Resources:
 
 @router.post("/ingest", status_code=status.HTTP_202_ACCEPTED)
 def ingest(request: IngestRequest, res: Annotated[Resources, Depends(get_resources)]) -> IngestResponse:
-    """Index one case document (called after the web app has processed an upload)."""
+    """Index one case document (called after the web app has processed an upload).
+
+    The answer is sent once Postgres is written. With GRAPH_BUILD_ON_INGEST on and Neo4j
+    configured, a build_graph job is queued with the chunks (Bài 23) and a worker builds the graph:
+    extraction calls an LLM and would make the upload wait for minutes.
+    """
     return ingest_document(request, res)
 
 
@@ -41,3 +50,24 @@ def delete(
 def retrieve_passages(request: RetrieveRequest, res: Annotated[Resources, Depends(get_resources)]) -> RetrieveResponse:
     """Return the passages most relevant to a question, from one case and shared knowledge."""
     return retrieve(request, res)
+
+
+@router.post("/semantic-cache/lookup")
+def semantic_cache_lookup(request: CacheLookup, res: Annotated[Resources, Depends(get_resources)]) -> CacheHit:
+    """An earlier answer for a question close in meaning, in exactly the same scope, or a miss (Bài 22).
+
+    The question is embedded here and never stored or logged.
+    """
+    vector = res.embedder().embed_query(request.question)
+    with res.pool().connection() as conn:
+        return cache_lookup(conn, request, vector, res.settings.semantic_cache_threshold)
+
+
+@router.post("/semantic-cache/store", status_code=status.HTTP_204_NO_CONTENT)
+def semantic_cache_store(request: CacheStore, res: Annotated[Resources, Depends(get_resources)]) -> Response:
+    """Keep an answer the web app judged safe to reuse (valid citations, not low confidence), with a TTL."""
+    vector = res.embedder().embed_query(request.question)
+    ttl = timedelta(hours=res.settings.semantic_cache_ttl_hours)
+    with res.pool().connection() as conn:
+        cache_store(conn, request, vector, request.answer, ttl)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

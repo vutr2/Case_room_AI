@@ -91,6 +91,7 @@ def library(tmp_path: Path) -> Path:
 
 
 def test_load_manifest_returns_the_validated_documents_in_order(library: Path) -> None:
+    """Load manifest returns the validated documents in order."""
     docs = load_manifest(library)
     assert [d.id for d in docs] == ["gl-her2", "lit-cohort"]
     assert [d.kind for d in docs] == ["guideline", "literature"]
@@ -99,12 +100,14 @@ def test_load_manifest_returns_the_validated_documents_in_order(library: Path) -
 
 
 def test_load_manifest_skips_blank_lines(library: Path) -> None:
+    """Load manifest skips blank lines."""
     library.write_text("\n" + library.read_text(encoding="utf-8").replace("\n", "\n\n"), encoding="utf-8")
     assert len(load_manifest(library)) == 2
 
 
 def test_a_duplicate_id_is_refused_with_its_line_number(tmp_path: Path) -> None:
     # Handout test 1.
+    """A duplicate id is refused with its line number."""
     manifest = write_library(
         tmp_path,
         [entry("gl-a", "a.md"), entry("gl-b", "b.md"), entry("gl-a", "a.md")],
@@ -115,6 +118,7 @@ def test_a_duplicate_id_is_refused_with_its_line_number(tmp_path: Path) -> None:
 
 
 def test_invalid_json_is_refused_with_its_line_number(library: Path) -> None:
+    """Invalid json is refused with its line number."""
     library.write_text(library.read_text(encoding="utf-8") + "{not json\n", encoding="utf-8")
     with pytest.raises(ManifestLoadError, match="Line 3"):
         load_manifest(library)
@@ -129,12 +133,14 @@ def test_invalid_json_is_refused_with_its_line_number(library: Path) -> None:
     ],
 )
 def test_a_line_that_does_not_match_the_model_is_refused(tmp_path: Path, overrides: dict[str, Any]) -> None:
+    """A line that does not match the model is refused."""
     manifest = write_library(tmp_path, [entry("gl-a", "a.md", **overrides)], {"a.md": GUIDELINE})
     with pytest.raises(ManifestLoadError, match="Line 1"):
         load_manifest(manifest)
 
 
 def test_a_missing_field_is_refused(tmp_path: Path) -> None:
+    """A missing field is refused."""
     line = entry("gl-a", "a.md")
     del line["license"]
     manifest = write_library(tmp_path, [line], {"a.md": GUIDELINE})
@@ -143,6 +149,7 @@ def test_a_missing_field_is_refused(tmp_path: Path) -> None:
 
 
 def test_a_path_to_a_missing_file_is_refused(tmp_path: Path) -> None:
+    """A path to a missing file is refused."""
     manifest = write_library(tmp_path, [entry("gl-a", "guidelines/missing.md")], {})
     with pytest.raises(ManifestLoadError, match="Line 1"):
         load_manifest(manifest)
@@ -151,6 +158,7 @@ def test_a_path_to_a_missing_file_is_refused(tmp_path: Path) -> None:
 def test_paths_are_relative_to_the_manifest_not_the_working_directory(
     library: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """Paths are relative to the manifest not the working directory."""
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
     monkeypatch.chdir(elsewhere)
@@ -158,6 +166,7 @@ def test_paths_are_relative_to_the_manifest_not_the_working_directory(
 
 
 def test_a_missing_manifest_raises_file_not_found(tmp_path: Path) -> None:
+    """A missing manifest raises file not found."""
     with pytest.raises(FileNotFoundError):
         load_manifest(tmp_path / "manifest.jsonl")
 
@@ -166,15 +175,18 @@ def test_a_missing_manifest_raises_file_not_found(tmp_path: Path) -> None:
 
 
 def test_content_hash_is_the_sha256_of_the_utf8_text() -> None:
+    """Content hash is the sha256 of the utf8 text."""
     text = "Đái tháo đường type 2"
     assert content_hash(text) == hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def test_a_line_ending_change_does_not_change_the_hash_after_normalize() -> None:
+    """A line ending change does not change the hash after normalize."""
     assert content_hash(normalize("a\r\nb")) == content_hash(normalize("a\nb"))
 
 
 def test_one_changed_character_changes_the_hash() -> None:
+    """One changed character changes the hash."""
     assert content_hash("HER2 3+") != content_hash("HER2 2+")
 
 
@@ -182,6 +194,7 @@ def test_one_changed_character_changes_the_hash() -> None:
 
 
 def settings(**overrides: Any) -> Settings:
+    """Settings without the .env file, small chunks (80 characters) so a document has several."""
     return Settings(_env_file=None, rag_service_token=TOKEN, **({"chunk_target_chars": 80} | overrides))
 
 
@@ -203,10 +216,12 @@ def pool(db_url: str, db_schema: str) -> Iterator[ConnectionPool]:
 
 @pytest.fixture
 def res(pool: ConnectionPool) -> FakeResources:
+    """FakeResources on the test pool."""
     return FakeResources(settings(), pool=pool)
 
 
 def count(res: FakeResources, where: str = "TRUE", params: tuple[Any, ...] = ()) -> int:
+    """Number of chunks matching a SQL condition."""
     with res.pool().connection() as conn:
         row = conn.execute(f"SELECT count(*) FROM chunks WHERE {where}", params).fetchone()  # noqa: S608
     assert row is not None
@@ -215,6 +230,7 @@ def count(res: FakeResources, where: str = "TRUE", params: tuple[Any, ...] = ())
 
 
 def doc_of(manifest: Path, doc_id: str) -> KnowledgeDoc:
+    """The manifest entry with this id."""
     return next(d for d in load_manifest(manifest) if d.id == doc_id)
 
 
@@ -242,6 +258,7 @@ def ingest_case_document(res: FakeResources, doc_id: str = "gl-her2") -> None:
 
 @pytest.mark.db
 def test_ingest_writes_the_chunks_of_a_new_document(res: FakeResources, library: Path) -> None:
+    """Ingest writes the chunks of a new document."""
     written = ingest_knowledge_doc(res, doc_of(library, "gl-her2"), library.parent, None)
     assert written > 1
     assert count(res, "source_id = 'gl-her2' AND kind = 'guideline' AND case_room_id IS NULL") == written
@@ -250,6 +267,7 @@ def test_ingest_writes_the_chunks_of_a_new_document(res: FakeResources, library:
 @pytest.mark.db
 def test_ingesting_an_unchanged_document_again_does_nothing(res: FakeResources, library: Path) -> None:
     # Handout test 2: the second run returns 0, the table is unchanged and nothing is embedded.
+    """Ingesting an unchanged document again does nothing."""
     doc = doc_of(library, "gl-her2")
     first = ingest_knowledge_doc(res, doc, library.parent, None)
     embed_calls = len(res.embedder().calls)
@@ -262,6 +280,7 @@ def test_ingesting_an_unchanged_document_again_does_nothing(res: FakeResources, 
 @pytest.mark.db
 def test_an_edited_document_is_ingested_again_with_exact_spans(res: FakeResources, library: Path) -> None:
     # Handout test 3: change one sentence; the new chunks must still satisfy text == doc[start:end].
+    """An edited document is ingested again with exact spans."""
     doc = doc_of(library, "gl-her2")
     ingest_knowledge_doc(res, doc, library.parent, None)
     path = library.parent / doc.path
@@ -280,6 +299,7 @@ def test_an_edited_document_is_ingested_again_with_exact_spans(res: FakeResource
 
 @pytest.mark.db
 def test_a_line_ending_change_alone_is_not_re_ingested(res: FakeResources, library: Path) -> None:
+    """A line ending change alone is not re ingested."""
     doc = doc_of(library, "gl-her2")
     ingest_knowledge_doc(res, doc, library.parent, None)
     (library.parent / doc.path).write_bytes(GUIDELINE.replace("\n", "\r\n").encode("utf-8"))
@@ -290,6 +310,7 @@ def test_a_line_ending_change_alone_is_not_re_ingested(res: FakeResources, libra
 def test_a_unicode_form_change_alone_is_not_re_ingested(res: FakeResources, tmp_path: Path) -> None:
     # The same Vietnamese text saved as NFD (accents as separate code points, as some macOS tools do)
     # must hash like the NFC original: the hash is taken after normalize, not on the raw file.
+    """A unicode form change alone is not re ingested."""
     text = "# Đái tháo đường type 2 (synthetic)\n\n## Theo dõi\n\nĐo đường huyết mỗi ngày khi dùng corticoid.\n"
     manifest = write_library(tmp_path, [entry("gl-dtd", "gl-dtd.md", language="vi")], {"gl-dtd.md": text})
     doc = doc_of(manifest, "gl-dtd")
@@ -300,6 +321,7 @@ def test_a_unicode_form_change_alone_is_not_re_ingested(res: FakeResources, tmp_
 
 @pytest.mark.db
 def test_a_different_chunk_strategy_is_not_skipped(pool: ConnectionPool, library: Path) -> None:
+    """A different chunk strategy is not skipped."""
     doc = doc_of(library, "gl-her2")
     ingest_knowledge_doc(FakeResources(settings(chunk_strategy="section"), pool=pool), doc, library.parent, None)
     fixed = FakeResources(settings(chunk_strategy="fixed"), pool=pool)
@@ -308,6 +330,7 @@ def test_a_different_chunk_strategy_is_not_skipped(pool: ConnectionPool, library
 
 @pytest.mark.db
 def test_an_org_library_and_the_shared_library_are_ingested_separately(res: FakeResources, library: Path) -> None:
+    """An org library and the shared library are ingested separately."""
     doc = doc_of(library, "gl-her2")
     shared = ingest_knowledge_doc(res, doc, library.parent, None)
     org = ingest_knowledge_doc(res, doc, library.parent, "org-a")  # not skipped: another library
@@ -318,6 +341,7 @@ def test_an_org_library_and_the_shared_library_are_ingested_separately(res: Fake
 
 @pytest.mark.db
 def test_ingest_stores_the_manifest_metadata(res: FakeResources, library: Path) -> None:
+    """Ingest stores the manifest metadata."""
     ingest_knowledge_doc(res, doc_of(library, "lit-cohort"), library.parent, None)
     with res.pool().connection() as conn:
         rows = conn.execute(
@@ -329,6 +353,7 @@ def test_ingest_stores_the_manifest_metadata(res: FakeResources, library: Path) 
 
 @pytest.mark.db
 def test_ingest_never_touches_a_case_document_with_the_same_id(res: FakeResources, library: Path) -> None:
+    """Ingest never touches a case document with the same id."""
     ingest_case_document(res, doc_id="gl-her2")
     case_chunks = count(res, "kind = 'document'")
     ingest_knowledge_doc(res, doc_of(library, "gl-her2"), library.parent, "org-1")
@@ -341,6 +366,7 @@ def test_ingest_never_touches_a_case_document_with_the_same_id(res: FakeResource
 @pytest.mark.db
 def test_the_database_refuses_a_guideline_with_a_case_room(db_url: str, db_schema: str, pool: ConnectionPool) -> None:
     # Handout test 4: insert directly, bypassing the Python code; the CHECK must say no.
+    """The database refuses a guideline with a case room."""
     with psycopg.connect(db_url, options=f"-c search_path={db_schema},public") as conn:
         register_vector(conn)
         with pytest.raises(errors.CheckViolation):
@@ -358,6 +384,7 @@ def test_the_database_refuses_a_guideline_with_a_case_room(db_url: str, db_schem
 @pytest.mark.db
 def test_prune_deletes_only_the_source_removed_from_the_manifest(res: FakeResources, library: Path) -> None:
     # Handout test 5: the removed source goes; the other source and the case chunks stay.
+    """Prune deletes only the source removed from the manifest."""
     ingest_case_document(res)
     for doc in load_manifest(library):
         ingest_knowledge_doc(res, doc, library.parent, None)
@@ -375,6 +402,7 @@ def test_prune_deletes_only_the_source_removed_from_the_manifest(res: FakeResour
 
 @pytest.mark.db
 def test_prune_deletes_every_strategy_of_a_removed_source(pool: ConnectionPool, library: Path) -> None:
+    """Prune deletes every strategy of a removed source."""
     doc = doc_of(library, "lit-cohort")
     for strategy in ("section", "fixed"):
         ingest_knowledge_doc(FakeResources(settings(chunk_strategy=strategy), pool=pool), doc, library.parent, None)
@@ -385,6 +413,7 @@ def test_prune_deletes_every_strategy_of_a_removed_source(pool: ConnectionPool, 
 
 @pytest.mark.db
 def test_prune_of_one_library_leaves_the_others_alone(res: FakeResources, library: Path) -> None:
+    """Prune of one library leaves the others alone."""
     doc = doc_of(library, "gl-her2")
     shared = ingest_knowledge_doc(res, doc, library.parent, None)
     org_b = ingest_knowledge_doc(res, doc, library.parent, "org-b")
@@ -396,6 +425,7 @@ def test_prune_of_one_library_leaves_the_others_alone(res: FakeResources, librar
 
 @pytest.mark.db
 def test_prune_with_nothing_removed_deletes_nothing(res: FakeResources, library: Path) -> None:
+    """Prune with nothing removed deletes nothing."""
     for doc in load_manifest(library):
         ingest_knowledge_doc(res, doc, library.parent, None)
     total = count(res)

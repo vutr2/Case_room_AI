@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 
 from .api import router
 from .config import Settings
+from .nvidia_api import ModelAPIError
 from .resources import Resources
 from .telemetry import setup_tracing
 
@@ -50,6 +51,19 @@ def create_app(settings: Settings | None = None, resources: Resources | None = N
     async def not_implemented(_: Request, error: NotImplementedError) -> JSONResponse:
         """Turn a NotImplementedError from an unfinished step into HTTP 501 instead of a 500 crash."""
         return JSONResponse(status_code=status.HTTP_501_NOT_IMPLEMENTED, content={"detail": str(error)})
+
+    @app.exception_handler(ModelAPIError)
+    async def model_unavailable(_: Request, error: ModelAPIError) -> JSONResponse:
+        """A model call that failed for good (after retries) where no degraded answer exists (ingest): 503.
+
+        The web app keeps the upload and logs the failure; `npm run rag:backfill` re-sends it later.
+        The detail names the operation and status only, never the text.
+        """
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={"detail": str(error)},
+            headers={"Retry-After": "30"},
+        )
 
     app.include_router(router)
     setup_tracing(app, app.state.settings.otel_service_name, app.state.settings.otel_exporter_otlp_endpoint)

@@ -1,7 +1,7 @@
 """Tests for the knowledge library ingest (Handout 2, Bài 10).
 
 load_manifest and content_hash need no database. The ingest and prune tests are marked `db`:
-each one runs in its own empty Postgres schema, with FakeEmbedder instead of bge-m3.
+each one runs in its own empty Postgres schema, with FakeEmbedder instead of the NVIDIA model.
 """
 
 import hashlib

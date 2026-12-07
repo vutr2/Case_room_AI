@@ -113,7 +113,7 @@ def fuse(state: RetrievalState, *, res: Resources) -> RetrievalState:
 
 
 def rerank_node(state: RetrievalState, *, res: Resources) -> RetrievalState:
-    """The cross-encoder rerank of the fused candidates, against the current (maybe rewritten) query."""
+    """The rerank (NVIDIA reranking model) of the fused candidates, against the current (maybe rewritten) query."""
     started = time.perf_counter()
     candidates = rerank(res, state["query"], state.get("candidates", []))
     return {"candidates": candidates, "trace": _trace("rerank", started, len(candidates))}

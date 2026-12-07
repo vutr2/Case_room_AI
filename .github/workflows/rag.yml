@@ -53,7 +53,7 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy
-      - run: uv run pytest -m "not neo4j and not model"
+      - run: uv run pytest -m "not neo4j and not nvidia"
 
   eval:
     name: Retrieval eval and quality gate
@@ -96,19 +96,14 @@ jobs:
       RAG_SERVICE_TOKEN: ci-only-token-not-a-secret-0123456789abcdef
       NEO4J_URI: bolt://localhost:7687
       NEO4J_PASSWORD: ci-password-only
-      MODEL_DEVICE: cpu
+      # Embedding and rerank run on NVIDIA's API (nemotron-3.5-embed-1b / rerank-8b): no model download.
+      NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
       # Must equal the model of the committed extraction cache: the cache key holds it.
       EXTRACTION_MODEL: openai:nvidia/nemotron-3.5-super-vl-120b-a12b
-      HF_HOME: ${{ github.workspace }}/.hf-cache
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --locked
-      - name: Cache the embedding and reranker models
-        uses: actions/cache@v4
-        with:
-          path: ${{ github.workspace }}/.hf-cache
-          key: hf-BAAI-bge-m3-BAAI-bge-reranker-v2-m3
       - name: Load the synthetic case documents and the extraction cache
         run: uv run python -m evals.fixtures load
       - name: Load the knowledge library

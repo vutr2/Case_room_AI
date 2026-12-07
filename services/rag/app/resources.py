@@ -10,8 +10,10 @@ from psycopg_pool import ConnectionPool
 
 from .config import Settings
 from .store.chunks import ensure_schema, knowledge_version, list_knowledge_chunks
+from .store.index_meta import check_embedding_model
 
 if TYPE_CHECKING:
+    import httpx
     from langchain_core.runnables import Runnable
     from langgraph.graph.state import CompiledStateGraph
     from neo4j import Driver
@@ -30,11 +32,11 @@ RAG_DIR = Path(__file__).resolve().parent.parent
 
 
 class Resources:
-    """The expensive, shared things the service needs: the database pool and the models.
+    """The shared things the service needs: the database pool, the model clients, the graph driver.
 
     One instance lives for the whole server (app.state.resources) and is shared by every
     request. Each resource is created lazily, the first time someone asks for it, so
-    starting the server or running a test does not load a 2 GB model nobody uses.
+    starting the server or running a test opens nothing it does not use.
 
     FastAPI runs requests on several threads at once, so each getter uses
     double-checked locking: two threads asking at the same moment still get one pool
@@ -51,6 +53,7 @@ class Resources:
         self._pool: ConnectionPool | None = None
         self._embedder: Embedder | None = None
         self._reranker: Reranker | None = None
+        self._http: httpx.Client | None = None
         self._lock = threading.Lock()
         # The knowledge BM25 index has its own lock: rebuilding it must not block a model load.
         self._extractor: Runnable[ExtractInput, Extraction] | None = None
@@ -75,9 +78,11 @@ class Resources:
            arrays can be sent to and read from `vector` columns;
         3. borrows one connection and runs ensure_schema, so the chunks table exists
            even for scripts that never run the FastAPI lifespan;
-        4. only then saves the pool in self._pool.
+        4. checks that the stored vectors come from settings.embedding_model
+           (IndexModelMismatch otherwise: vectors of two models must never mix);
+        5. only then saves the pool in self._pool.
 
-        Step 4 comes last on purpose: if ensure_schema fails, no broken pool is kept,
+        Step 5 comes last on purpose: if a step fails, the pool is closed, none is kept,
         and the next call tries again from scratch.
 
         Double-checked locking:
@@ -97,45 +102,72 @@ class Resources:
                     conninfo = url.get_secret_value()
                     pool_tmp = ConnectionPool(conninfo, min_size=1, max_size=5, configure=register_vector)
 
-                    with pool_tmp.connection() as conn:
-                        ensure_schema(conn)
+                    try:
+                        with pool_tmp.connection() as conn:
+                            ensure_schema(conn)
+                            check_embedding_model(conn, self._settings.embedding_model)
+                    except Exception:
+                        pool_tmp.close()
+                        raise
 
                     self._pool = pool_tmp
 
         return self._pool
 
+    def _http_locked(self) -> httpx.Client:
+        """The HTTP client shared by the embedder and the reranker. Call it with self._lock held.
+
+        Raises RuntimeError when the hosted API is used without NVIDIA_API_KEY (a self-hosted
+        NIM on another URL may run without one).
+        """
+        if self._http is None:
+            from .nvidia_api import DEFAULT_EMBEDDINGS_URL, make_client
+
+            s = self._settings
+            key = s.nvidia_api_key.get_secret_value() if s.nvidia_api_key else None
+            if key is None and s.nvidia_embeddings_url == DEFAULT_EMBEDDINGS_URL:
+                raise RuntimeError("Miss NVIDIA_API_KEY in ENV (needed for NVIDIA's hosted retrieval models)")
+            self._http = make_client(key, s.nvidia_timeout_seconds)
+        return self._http
+
     def embedder(self) -> Embedder:
-        """Return the embedding model (bge-m3), loading it on the first call.
+        """Return the embedding model client (settings.embedding_model on NVIDIA's API), built on the first call.
 
-        Loading takes seconds and about 2.3 GB of memory, so it happens once and the
-        same object is reused by every request. The lock makes sure two requests
-        arriving together do not load the model twice.
-
-        The import is inside the method because importing sentence_transformers
-        (and torch) is slow; code that never embeds never pays for it.
+        Nothing is loaded locally: the client only holds settings and the shared HTTP connection.
+        Same double-checked locking as pool(), so two requests never build two clients.
         """
         if self._embedder is None:
             with self._lock:
                 if self._embedder is None:
-                    from .ingest.embeddings import SentenceTransformerEmbedder
+                    from .ingest.embeddings import NvidiaEmbedder
 
-                    self._embedder = SentenceTransformerEmbedder(
-                        self.settings.embedding_model, self.settings.model_device
+                    s = self._settings
+                    self._embedder = NvidiaEmbedder(
+                        s.embedding_model,
+                        self._http_locked(),
+                        s.nvidia_embeddings_url,
+                        batch_size=s.nvidia_embed_batch,
+                        max_retries=s.nvidia_max_retries,
                     )
         return self._embedder
 
     def reranker(self) -> Reranker:
-        """Return the cross-encoder reranker (bge-reranker-v2-m3), loading it on the first call.
+        """Return the reranking model client (settings.reranker_model on NVIDIA's API), built on the first call.
 
-        Same pattern as embedder(): lazy, created once, guarded by the lock.
-        Only retrieval uses it (Handout 1, Bài 8); ingestion never loads it.
+        Same pattern as embedder(). Only retrieval uses it (Handout 1, Bài 8); ingestion never does.
         """
         if self._reranker is None:
             with self._lock:
                 if self._reranker is None:
-                    from .retrieval.rerank import CrossEncoderReranker
+                    from .retrieval.rerank import NvidiaReranker
 
-                    self._reranker = CrossEncoderReranker(self.settings.reranker_model, self.settings.model_device)
+                    s = self._settings
+                    self._reranker = NvidiaReranker(
+                        s.reranker_model,
+                        self._http_locked(),
+                        s.nvidia_rerank_url,
+                        max_retries=s.nvidia_max_retries,
+                    )
 
         return self._reranker
 
@@ -171,7 +203,7 @@ class Resources:
     def graph_driver(self) -> Driver:
         """Return the Neo4j driver (Bài 14), created on the first call; RuntimeError without NEO4J_URI.
 
-        The import is inside the method, like sentence_transformers in embedder(): code and tests
+        The import is inside the method, like the model clients in embedder(): code and tests
         that never touch the graph never load the driver. The graph schema (constraints, indexes)
         is ensured before the driver is kept, as pool() does with ensure_schema.
         """
@@ -268,7 +300,7 @@ class Resources:
         """A copy that uses `settings` but shares this object's pool and loaded models.
 
         For the evals, which run the same questions under several retrieval modes:
-        each mode needs its own settings, but loading bge-m3 and the reranker once is
+        each mode needs its own settings, but building the pool and the model clients once is
         enough. Load what you need on this object first (pool(), embedder(),
         reranker()); a model the copy loads later is not shared back.
 
@@ -276,21 +308,32 @@ class Resources:
         or model would silently use the shared ones, so it is refused.
         Close only the original: the copy shares its pool.
         """
-        for name in ("rag_database_url", "embedding_model", "reranker_model", "model_device"):
+        for name in (
+            "rag_database_url",
+            "embedding_model",
+            "reranker_model",
+            "nvidia_embeddings_url",
+            "nvidia_rerank_url",
+        ):
             if getattr(settings, name) != getattr(self._settings, name):
                 raise ValueError(f"with_settings cannot change {name}: the copy shares the loaded one")
         copy = Resources(settings)
         copy._pool, copy._embedder, copy._reranker = self._pool, self._embedder, self._reranker
+        copy._http = self._http
         copy._extractor, copy._graph_driver, copy._vocab = self._extractor, self._graph_driver, self._vocab
         copy._lock = self._lock
         return copy
 
     def close(self) -> None:
-        """Close the database pool and the Neo4j driver, if they were opened. Called when the server stops.
+        """Close the database pool, the model HTTP client and the Neo4j driver, if opened. Called when the server stops.
 
-        Setting them back to None means a later pool() or graph_driver() call opens a fresh one.
-        The models need no closing; they are freed with the process.
+        Setting them back to None means a later pool(), embedder() or graph_driver() call opens a fresh one.
         """
+        if self._http is not None:
+            self._http.close()
+        self._http = None
+        self._embedder = None
+        self._reranker = None
         if self._pool is not None:
             self._pool.close()
         self._pool = None

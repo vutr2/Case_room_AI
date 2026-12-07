@@ -1,7 +1,7 @@
 """Tests for app.ingest.service: ingest_document and delete_document.
 
 They run the real chunking and the real store (pgvector, in a throwaway schema),
-with a fake embedder instead of bge-m3. The last group goes through the HTTP API.
+with a fake embedder instead of the NVIDIA model. The last group goes through the HTTP API.
 """
 
 import unicodedata

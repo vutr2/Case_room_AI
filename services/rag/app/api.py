@@ -1,5 +1,6 @@
 """HTTP routes. Thin: validate, call the pipeline, return the contract model."""
 
+import logging
 from datetime import timedelta
 from typing import Annotated
 
@@ -9,10 +10,13 @@ from .cache.semantic import CacheHit, CacheLookup, CacheStore
 from .cache.semantic import lookup as cache_lookup
 from .cache.semantic import store as cache_store
 from .ingest import delete_document, ingest_document
+from .nvidia_api import ModelAPIError
 from .resources import Resources
 from .retrieval import retrieve
 from .schemas import IngestRequest, IngestResponse, RetrieveRequest, RetrieveResponse
 from .security import require_service_token
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/v1", dependencies=[Depends(require_service_token)])
 
@@ -56,17 +60,29 @@ def retrieve_passages(request: RetrieveRequest, res: Annotated[Resources, Depend
 def semantic_cache_lookup(request: CacheLookup, res: Annotated[Resources, Depends(get_resources)]) -> CacheHit:
     """An earlier answer for a question close in meaning, in exactly the same scope, or a miss (Bài 22).
 
-    The question is embedded here and never stored or logged.
+    The question is embedded here and never stored or logged. When the embedding API fails the
+    answer is a miss: the web app then generates a fresh answer, which is always safe.
     """
-    vector = res.embedder().embed_query(request.question)
+    try:
+        vector = res.embedder().embed_query(request.question)
+    except ModelAPIError as error:
+        logger.warning("semantic cache lookup skipped (miss): %s", error)
+        return CacheHit(hit=False)
     with res.pool().connection() as conn:
         return cache_lookup(conn, request, vector, res.settings.semantic_cache_threshold)
 
 
 @router.post("/semantic-cache/store", status_code=status.HTTP_204_NO_CONTENT)
 def semantic_cache_store(request: CacheStore, res: Annotated[Resources, Depends(get_resources)]) -> Response:
-    """Keep an answer the web app judged safe to reuse (valid citations, not low confidence), with a TTL."""
-    vector = res.embedder().embed_query(request.question)
+    """Keep an answer the web app judged safe to reuse (valid citations, not low confidence), with a TTL.
+
+    When the embedding API fails nothing is stored (still 204): a cache that misses is harmless.
+    """
+    try:
+        vector = res.embedder().embed_query(request.question)
+    except ModelAPIError as error:
+        logger.warning("semantic cache store skipped: %s", error)
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
     ttl = timedelta(hours=res.settings.semantic_cache_ttl_hours)
     with res.pool().connection() as conn:
         cache_store(conn, request, vector, request.answer, ttl)

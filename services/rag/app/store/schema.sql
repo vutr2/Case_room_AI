@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS chunks (
     char_start      int NOT NULL,
     char_end        int NOT NULL,
     text            text NOT NULL,
-    embedding       vector(1024) NOT NULL,
+    embedding       vector(1024),  -- NULL: the model refused the passage (content safety); BM25 only
     reference       text,         -- citation string, knowledge only
     published       date,         -- publication date, knowledge only
     content_sha256  text,         -- hash of the whole normalized source text
@@ -36,6 +36,9 @@ ALTER TABLE chunks ADD COLUMN IF NOT EXISTS reference      text;
 ALTER TABLE chunks ADD COLUMN IF NOT EXISTS published      date;
 -- Nullable: document chunks ingested before Bài 10 have no hash.
 ALTER TABLE chunks ADD COLUMN IF NOT EXISTS content_sha256 text;
+-- NVIDIA's hosted API refuses some passages in its content safety screening: they are kept without
+-- a vector (dense search skips them, BM25 still finds them). Upgrade older tables.
+ALTER TABLE chunks ALTER COLUMN embedding DROP NOT NULL;
 -- Used by knowledge_version() in Bài 11.
 ALTER TABLE chunks ADD COLUMN IF NOT EXISTS updated_at     timestamptz NOT NULL DEFAULT now();
 

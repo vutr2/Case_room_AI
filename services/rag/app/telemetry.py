@@ -27,13 +27,16 @@ TRACER = "case-room-rag"
 
 
 def setup_tracing(app: FastAPI, service_name: str, endpoint: str | None) -> None:
-    """Install tracing for `app`, or do nothing when `endpoint` is None (tests, no Jaeger).
+    """Install tracing for `app`, or do nothing when `endpoint` is None or empty (tests, no Jaeger).
+
+    Empty counts as unset: docker-compose passes `OTEL_EXPORTER_OTLP_ENDPOINT: ""` when deploy/.env
+    leaves it out, and an exporter on "" would log "Invalid URL '/v1/traces'" for every batch.
 
     A TracerProvider with resource service.name, a BatchSpanProcessor (spans are sent in batches by
     a background thread, never blocking a request) on an OTLP/HTTP exporter, then the FastAPI and
     psycopg instrumentations. The SDK is imported only here, so without an endpoint nothing loads.
     """
-    if endpoint is None:
+    if not endpoint:
         return
     from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
     from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor

@@ -33,6 +33,15 @@ def test_setup_tracing_without_an_endpoint_installs_nothing() -> None:
     assert not getattr(app, "_is_instrumented_by_opentelemetry", False)
 
 
+def test_setup_tracing_with_an_empty_endpoint_installs_nothing() -> None:
+    """docker-compose passes OTEL_EXPORTER_OTLP_ENDPOINT="" when it is not set: same as no endpoint."""
+    app = FastAPI()
+    before = list(app.user_middleware)
+    setup_tracing(app, "case-room-rag", "")
+    assert app.user_middleware == before
+    assert not getattr(app, "_is_instrumented_by_opentelemetry", False)
+
+
 def test_a_traced_node_opens_one_span_with_its_output_size_only() -> None:
     """rag.<node>, with rag.n_out from the node's own trace entry; the keys (clinical terms) stay out."""
     EXPORTER.clear()

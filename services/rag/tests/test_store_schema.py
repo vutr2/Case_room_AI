@@ -4,13 +4,14 @@ Each test runs in its own empty Postgres schema (see the `conn` fixture in conft
 so the real `chunks` table is never touched.
 """
 
+import threading
 from typing import Any
 
 import psycopg
 import pytest
 from psycopg import errors, sql
 
-from app.store.chunks import ensure_schema
+from app.store.chunks import SCHEMA_LOCK_KEY, ensure_schema
 
 from .helpers import connect_to, first_value
 
@@ -70,6 +71,21 @@ def test_the_table_is_committed(conn: psycopg.Connection, db_url: str, db_schema
     ensure_schema(conn)
     with connect_to(db_url, db_schema) as other:
         assert "chunks" in tables(other)
+
+
+def test_waits_for_another_process_creating_the_schema(conn: psycopg.Connection, db_url: str, db_schema: str) -> None:
+    """Two uvicorn workers start at once: the second waits for the first's lock, then finds the tables."""
+    with connect_to(db_url, db_schema) as other:
+        other.execute("SELECT pg_advisory_lock(%s)", (SCHEMA_LOCK_KEY,))
+        worker = threading.Thread(target=ensure_schema, args=(conn,))
+        worker.start()
+        worker.join(timeout=0.5)
+        assert worker.is_alive(), "ensure_schema must wait while another session holds the lock"
+
+        other.execute("SELECT pg_advisory_unlock(%s)", (SCHEMA_LOCK_KEY,))
+        worker.join(timeout=10)
+        assert not worker.is_alive()
+    assert "chunks" in tables(conn)
 
 
 def test_running_again_keeps_existing_rows(conn: psycopg.Connection) -> None:

@@ -8,6 +8,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, cast
 
+from ..nvidia_api import ModelAPIError
 from ..schemas import Passage, PassageKind, RetrieveRequest, RetrieveResponse
 from ..store.chunks import StoredChunk, dense_search, list_case_chunks
 from ..text import normalize
@@ -28,7 +29,7 @@ class Candidate:
     """One chunk on its way through retrieval: its current score and which searches found it.
 
     found_by names the lists ("bm25_case", "dense_case", "bm25_knowledge", "dense_knowledge",
-    "graph"); the score is the RRF score after fusion, then the cross-encoder score after rerank.
+    "graph"); the score is the RRF score after fusion, then the rerank score after rerank.
     """
 
     chunk_id: int
@@ -72,6 +73,10 @@ def hybrid_candidates(res: Resources, request: RetrieveRequest, query: str) -> l
     3. Fuse with RRF: it only looks at ranks, so BM25 scores from two corpora of very different
        sizes combine without being compared. Each candidate remembers which lists found it.
     `query` is separate from request.query because the pipeline may rewrite the question.
+
+    Degraded mode: when the embedding API fails (ModelAPIError, after its retries), the dense
+    lists are skipped and BM25 alone answers, even in mode "dense". A slower or worse answer
+    beats no answer; the warning names the error, never the question.
     """
     s = res.settings
     mode = s.retrieval_mode
@@ -82,12 +87,18 @@ def hybrid_candidates(res: Resources, request: RetrieveRequest, query: str) -> l
 
     lexical: list[tuple[str, Ranking]] = []
     dense: list[tuple[str, Ranking]] = []
+    vector = None
+    if use_dense and (want_documents or knowledge_kinds):
+        try:
+            vector = res.embedder().embed_query(normalize(query))
+        except ModelAPIError as error:
+            logger.warning("dense search skipped, BM25 only: %s", error)
+            use_bm25 = True
     with res.pool().connection() as conn:
         if want_documents and use_bm25:
             case_chunks = list_case_chunks(conn, request.organization_id, request.case_room_id, s.chunk_strategy)
             lexical.append(("bm25_case", lexical_ranking(case_chunks, query, s.candidate_pool)))
-        if use_dense and (want_documents or knowledge_kinds):
-            vector = res.embedder().embed_query(normalize(query))
+        if vector is not None:
             searches: list[tuple[str, list[str]]] = []
             if want_documents:
                 searches.append(("dense_case", ["document"]))
@@ -121,16 +132,24 @@ def hybrid_candidates(res: Resources, request: RetrieveRequest, query: str) -> l
 
 
 def rerank(res: Resources, query: str, candidates: Sequence[Candidate]) -> list[Candidate]:
-    """Step 4: score the first rerank_candidates with the cross-encoder and sort by that score.
+    """Step 4: score the first rerank_candidates with the reranking model and sort by that score.
 
-    Only those candidates are kept, as in Bài 8: the cross-encoder is too slow for the whole
-    list. The score becomes the cross-encoder's (0-1), which the pipeline's grade step reads.
-    An empty list never loads the model.
+    Only those candidates are kept, as in Bài 8: reranking costs one model call per passage
+    batch. The score becomes the reranker's (0-1), which the pipeline's grade step reads.
+    An empty list makes no call.
+
+    Degraded mode: when the rerank API fails (ModelAPIError), the fused order is kept as it is,
+    with its RRF scores. Those are far below any grade threshold, so the pipeline may rewrite
+    the question once (bounded by max_rewrites) before answering with the fused order.
     """
     if not candidates:
         return []
     kept = list(candidates[: res.settings.rerank_candidates])
-    scores = res.reranker().score(query, [candidate.row.text for candidate in kept])
+    try:
+        scores = res.reranker().score(query, [candidate.row.text for candidate in kept])
+    except ModelAPIError as error:
+        logger.warning("rerank skipped, fused order kept: %s", error)
+        return kept
     reranked = [
         Candidate(candidate.chunk_id, candidate.row, score, set(candidate.found_by))
         for candidate, score in zip(kept, scores, strict=True)

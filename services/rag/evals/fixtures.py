@@ -21,12 +21,12 @@ from pathlib import Path
 from typing import Any
 
 import psycopg
-from psycopg.types.json import Jsonb
 
 from app.config import Settings
 from app.ingest.service import ingest_document
 from app.resources import Resources
 from app.schemas import IngestDocument, IngestRequest
+from scripts.load_extraction_cache import load_extraction_cache
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 DOCUMENTS = FIXTURES / "documents.jsonl"
@@ -107,19 +107,6 @@ def load_documents(res: Resources, path: Path) -> int:
             document=IngestDocument.model_validate(record["document"]),
         )
         ingest_document(request, res)
-    return len(records)
-
-
-def load_extraction_cache(res: Resources, path: Path) -> int:
-    """Insert the fixture extractions into extraction_cache; rows already there are kept."""
-    records = read_jsonl(path)
-    with res.pool().connection() as conn:
-        for r in records:
-            conn.execute(
-                """INSERT INTO extraction_cache (chunk_sha256, model, prompt_version, payload)
-                   VALUES (%s, %s, %s, %s) ON CONFLICT DO NOTHING""",
-                (r["chunk_sha256"], r["model"], r["prompt_version"], Jsonb(r["payload"])),
-            )
     return len(records)
 
 

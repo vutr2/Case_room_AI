@@ -1,8 +1,8 @@
 # RAG service: tests on every pull request, the retrieval quality gate every night (Handout 2, Bài 17).
 #
 # test  every PR touching services/rag: lint, types, and pytest against a real pgvector, with the fake
-#       embedder/reranker/extractor (no model download). Tests marked neo4j or model are skipped.
-# eval  nightly and on demand (Actions > RAG > Run workflow, pick the branch): real models on CPU, Postgres
+#       embedder/reranker/extractor (no model API call). Tests marked neo4j or nvidia are skipped.
+# eval  nightly and on demand (Actions > RAG > Run workflow, pick the branch): NVIDIA embed/rerank API, Postgres
 #       and Neo4j, the committed synthetic fixtures, then evals/gate.py against evals/baselines/retrieval.json.
 #       The extraction cache fixture means the graph is built without any LLM call or secret.
 #       Run it by hand on a branch that changes retrieval before merging it.
@@ -53,7 +53,7 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy
-      - run: uv run pytest -m "not neo4j and not model"
+      - run: uv run pytest -m "not neo4j and not nvidia"
 
   eval:
     name: Retrieval eval and quality gate
@@ -96,19 +96,14 @@ jobs:
       RAG_SERVICE_TOKEN: ci-only-token-not-a-secret-0123456789abcdef
       NEO4J_URI: bolt://localhost:7687
       NEO4J_PASSWORD: ci-password-only
-      MODEL_DEVICE: cpu
+      # Embedding and rerank run on NVIDIA's API (nemotron-3.5-embed-1b / rerank-8b): no model download.
+      NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
       # Must equal the model of the committed extraction cache: the cache key holds it.
       EXTRACTION_MODEL: openai:nvidia/nemotron-3.5-super-vl-120b-a12b
-      HF_HOME: ${{ github.workspace }}/.hf-cache
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --locked
-      - name: Cache the embedding and reranker models
-        uses: actions/cache@v4
-        with:
-          path: ${{ github.workspace }}/.hf-cache
-          key: hf-BAAI-bge-m3-BAAI-bge-reranker-v2-m3
       - name: Load the synthetic case documents and the extraction cache
         run: uv run python -m evals.fixtures load
       - name: Load the knowledge library

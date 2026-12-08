@@ -22,7 +22,6 @@ dependencies = [
     "psycopg[binary,pool]>=3.3.9",
     "pydantic>=2.9",
     "pydantic-settings>=2.6",
-    "sentence-transformers>=6.3.0",
     "uvicorn[standard]>=0.32",
 ]
 
@@ -47,7 +46,7 @@ testpaths = ["tests"]
 addopts = "-ra"
 markers = [
     "db: needs pgvector on port 5433",
-    "model: downloads a real model",
+    "nvidia: calls NVIDIA's real retrieval API (needs NVIDIA_API_KEY)",
     "neo4j: needs Neo4j on bolt://localhost:7687 (NEO4J_URI, NEO4J_PASSWORD)",
 ]
 
@@ -66,7 +65,7 @@ ignore = ["S101"]  # assert is how pytest works
 
 [tool.mypy]
 python_version = "3.12"
-files = ["app", "tests", "evals", "distill", "scripts/generate_synthetic_notes.py"]
+files = ["app", "tests", "evals", "distill", "scripts/generate_synthetic_notes.py", "scripts/reembed.py", "scripts/load_extraction_cache.py", "scripts/reset_case_index.py"]
 plugins = ["pydantic.mypy"]
 disallow_untyped_defs = true      # every function, method, fixture and test is annotated
 disallow_incomplete_defs = true

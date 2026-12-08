@@ -1,0 +1,180 @@
+name: Deploy
+
+# Production demo on one DigitalOcean Droplet (docs/DEPLOY_DIGITALOCEAN.md).
+#
+# - After CI passes on main: build the four images of that commit, push them to GitHub Container
+#   Registry (ghcr.io), then on the server: update deploy/, pull, migrate, restart (deploy/deploy.sh).
+# - Run workflow by hand: same for the head of main, or, with "tag", release an image tag that was
+#   already built (a rollback: the tags are commit SHAs, deploy/.current-tag shows the current one).
+#
+# Off until the repository variable DEPLOY_ENABLED is "true". Needs, in the "production" environment:
+#   secrets   DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY (private key), DEPLOY_KNOWN_HOSTS
+#   variable  DEPLOY_DOMAIN (shown as the environment URL)
+# Application secrets never pass through GitHub: they live in deploy/.env on the server.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing image tag (commit SHA) to release instead of building main. Empty: build main."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+# One release at a time; a newer one waits, it never cancels a release half done.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    outputs:
+      sha: ${{ steps.plan.outputs.sha }}
+      build: ${{ steps.plan.outputs.build }}
+      prefix: ${{ steps.plan.outputs.prefix }}
+    steps:
+      - id: plan
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          REF: ${{ github.ref }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [[ -n "${INPUT_TAG:-}" ]]; then
+            [[ "$INPUT_TAG" =~ ^[A-Za-z0-9._-]{1,128}$ ]] || { echo "invalid tag" >&2; exit 1; }
+            sha="$INPUT_TAG"; build=false
+          elif [[ -n "${RUN_SHA:-}" ]]; then
+            sha="$RUN_SHA"; build=true
+          else
+            [[ "$REF" == "refs/heads/main" ]] || { echo "Build and release only from main (or give a tag)." >&2; exit 1; }
+            sha="$GITHUB_SHA"; build=true
+          fi
+          {
+            echo "sha=$sha"
+            echo "build=$build"
+            echo "prefix=ghcr.io/${REPOSITORY,,}"
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Image ${{ matrix.name }}
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - name: web
+            context: .
+            target: runner
+          - name: migrate
+            context: .
+            target: migrate
+          - name: tools
+            context: .
+            target: seed
+          - name: rag
+            context: services/rag
+            target: ""
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          target: ${{ matrix.target }}
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          tags: ${{ needs.plan.outputs.prefix }}/${{ matrix.name }}:${{ needs.plan.outputs.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ needs.plan.outputs.sha }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+  deploy:
+    name: Release on the server
+    needs: [plan, build]
+    # Runs after the images are built, or alone when releasing an existing tag.
+    if: >-
+      always() && needs.plan.result == 'success' &&
+      (needs.build.result == 'success' || (needs.build.result == 'skipped' && needs.plan.outputs.build == 'false'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+    environment:
+      name: production
+      url: https://${{ vars.DEPLOY_DOMAIN }}
+    env:
+      SHA: ${{ needs.plan.outputs.sha }}
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+    steps:
+      - name: SSH key
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host server
+            HostName $DEPLOY_HOST
+            User $DEPLOY_USER
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 30
+          EOF
+
+      - name: Update deploy/ on the server
+        run: |
+          ssh server "set -euo pipefail; cd /opt/case-room \
+            && git fetch --quiet --depth 1 origin '$SHA' \
+            && git checkout --quiet --force --detach FETCH_HEAD \
+            && git log -1 --format='deploy/ at %h %s'"
+
+      # The job token can read this repository's images and expires when the job ends.
+      - name: Registry login on the server
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: printf '%s\n' "$GHCR_TOKEN" | ssh server "docker login ghcr.io -u '$ACTOR' --password-stdin"
+
+      - name: Release
+        run: ssh server "/opt/case-room/deploy/deploy.sh '$SHA'"
+
+      - name: Registry logout on the server
+        if: always()
+        run: ssh server "docker logout ghcr.io" || true

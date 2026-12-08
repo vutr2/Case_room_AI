@@ -1,45 +1,45 @@
 {
  "hybrid_rerank": {
   "all answerable": {
-   "hit@5": 0.95,
-   "mrr": 0.9039,
-   "ndcg@10": 0.8961,
-   "recall@10": 0.9625
+   "hit@5": 0.975,
+   "mrr": 0.9417,
+   "ndcg@10": 0.9319,
+   "recall@10": 0.9688
   },
   "crosslingual": {
+   "hit@5": 1.0,
+   "mrr": 1.0,
+   "ndcg@10": 0.9839,
+   "recall@10": 1.0
+  },
+  "exact": {
+   "hit@5": 1.0,
+   "mrr": 0.95,
+   "ndcg@10": 0.9631,
+   "recall@10": 1.0
+  },
+  "knowledge": {
+   "hit@5": 0.92,
+   "mrr": 0.8733,
+   "ndcg@10": 0.8852,
+   "recall@10": 0.92
+  },
+  "multihop": {
+   "hit@5": 1.0,
+   "mrr": 0.9,
+   "ndcg@10": 0.8559,
+   "recall@10": 0.95
+  },
+  "paraphrase": {
    "hit@5": 1.0,
    "mrr": 1.0,
    "ndcg@10": 1.0,
    "recall@10": 1.0
   },
-  "exact": {
-   "hit@5": 1.0,
-   "mrr": 0.9333,
-   "ndcg@10": 0.95,
-   "recall@10": 1.0
-  },
-  "knowledge": {
-   "hit@5": 0.84,
-   "mrr": 0.8257,
-   "ndcg@10": 0.8386,
-   "recall@10": 0.88
-  },
-  "multihop": {
-   "hit@5": 1.0,
-   "mrr": 0.85,
-   "ndcg@10": 0.833,
-   "recall@10": 1.0
-  },
-  "paraphrase": {
-   "hit@5": 1.0,
-   "mrr": 0.9333,
-   "ndcg@10": 0.95,
-   "recall@10": 1.0
-  },
   "relational": {
    "hit@5": 1.0,
-   "mrr": 0.975,
-   "ndcg@10": 0.9196,
+   "mrr": 1.0,
+   "ndcg@10": 0.9656,
    "recall@10": 1.0
   }
  }

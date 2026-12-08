@@ -28,10 +28,21 @@ class Settings(BaseSettings):
     neo4j_user: str = "neo4j"
     neo4j_password: SecretStr | None = None
 
-    embedding_model: str = "BAAI/bge-m3"
+    # Retrieval models: NVIDIA's API (build.nvidia.com), or a self-hosted NIM through the URLs below.
+    # The embedding model is recorded in the index (index_meta): vectors of two models never mix,
+    # changing it needs scripts/reembed.py.
+    embedding_model: str = "nvidia/nemotron-3.5-embed-1b"
     embedding_dim: int = 1024
-    reranker_model: str = "BAAI/bge-reranker-v2-m3"
-    model_device: str = "mps"
+    reranker_model: str = "nvidia/nemotron-3.5-rerank-8b"
+    # Same variable as the web app's NVIDIA_API_KEY. Optional for a self-hosted NIM without auth.
+    nvidia_api_key: SecretStr | None = None
+    nvidia_embeddings_url: str = "https://integrate.api.nvidia.com/v1/embeddings"
+    # {model} is replaced by reranker_model. Self-hosted NIM: http://<host>:8000/v1/ranking
+    nvidia_rerank_url: str = "https://ai.api.nvidia.com/v1/retrieval/{model}/reranking"
+    nvidia_timeout_seconds: float = Field(default=30.0, gt=0)
+    # Retries of a 429 / 5xx / timeout, with exponential backoff (app/nvidia_api.py).
+    nvidia_max_retries: int = Field(default=3, ge=0)
+    nvidia_embed_batch: int = Field(default=64, ge=1, le=128)
     chunk_strategy: Literal["section", "fixed"] = "section"
     chunk_target_chars: int = 1000
     retrieval_mode: Literal["bm25", "dense", "hybrid", "hybrid_rerank", "graph_hybrid"] = "hybrid_rerank"
@@ -87,10 +98,16 @@ class Settings(BaseSettings):
     # LangGraph pipeline (Handout 2, Bài 15), retrieval_mode = "graph_hybrid".
     # RRF weight of the graph branch against the fused vector branch (weight 1).
     weight_graph: float = Field(default=1.0, ge=0.0)
-    # Top cross-encoder score (0-1) under which the question is rewritten once; chosen in Bài 17
-    # with the negative questions of the golden set: 0.45 by evals/threshold_sweep.py (week3.md).
-    grade_threshold: float = Field(default=0.45, ge=0.0, le=1.0)
+    # Top rerank score (0-1, sigmoid of the reranker's logit) under which the question is rewritten
+    # once; chosen with the negative questions of the golden set by evals/threshold_sweep.py.
+    # 0.075 for nvidia/nemotron-3.5-rerank-8b (2026-12-07, --mode hybrid_rerank --step 0.005,
+    # balanced accuracy 0.887; evals/results/nvidia.md). Its scores sit between about 0.03 and 0.2;
+    # bge-reranker-v2-m3 needed 0.45 (week3.md).
+    grade_threshold: float = Field(default=0.075, ge=0.0, le=1.0)
     max_rewrites: int = Field(default=1, ge=0)
+    # Cosine similarity for matching an entity to the vocabulary (Bài 13, evals/run_resolution.py).
+    # Depends on the embedding model: checked again for nemotron-3.5-embed-1b on 2026-12-07 (0.75-0.95
+    # give the same 69/85, no wrong merge; evals/results/nvidia.md).
     resolve_threshold: float = Field(default=0.80, ge=0.0, le=1.0)
 
     # Answer evaluation (Handout 2, Bài 18). The judge must come from another model family than the
@@ -101,6 +118,8 @@ class Settings(BaseSettings):
 
     # Semantic cache of case answers (Handout 3, Bài 22). Cosine similarity at or above which an
     # earlier answer of the same record version is reused; chosen by evals/run_cache_eval.py (cache.md).
+    # Depends on the embedding model: re-run after a model change. With NVIDIA (2026-12-07,
+    # cache-nvidia.md) no threshold passes either, so SEMANTIC_CACHE stays off.
     # The web app only calls the cache when SEMANTIC_CACHE=on on its side.
     semantic_cache_threshold: float = Field(default=0.99, ge=0.0, le=1.0)
     semantic_cache_ttl_hours: float = Field(default=24.0, gt=0.0)

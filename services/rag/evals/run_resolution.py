@@ -10,7 +10,7 @@ In medicine a wrong merge is worse than a miss: a miss only makes the graph spar
 merge creates false relations. Choose the lowest threshold with zero (or almost zero) wrong
 merges and write why in evals/results/resolution.md.
 
-    uv run python -m evals.run_resolution            # bge-m3, as in production
+    uv run python -m evals.run_resolution            # the production embedding model (EMBEDDING_MODEL)
 """
 
 from __future__ import annotations

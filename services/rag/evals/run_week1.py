@@ -5,7 +5,7 @@ Run from services/rag:
     uv run python -m evals.run_week1
 
 It needs RAG_DATABASE_URL and APP_DATABASE_URL (services/rag/.env), the demo documents
-indexed by `python -m scripts.ingest_seed`, and the real models (bge-m3, bge-reranker).
+indexed by `python -m scripts.ingest_seed`, and the real retrieval models (bge at the time; NVIDIA since 2026-12).
 
 Write your predictions under "## Predictions" in evals/results/week1.md BEFORE the
 first run. The script keeps that section and a "## Conclusions" section, which you

@@ -11,6 +11,7 @@ import numpy as np
 from psycopg import Connection
 
 from ..schemas import IngestDocument
+from ..vectors import is_rejected
 
 if TYPE_CHECKING:
     # Only type hints here. Importing these modules at runtime can load
@@ -24,6 +25,7 @@ SCHEMA_FILES = (
     SCHEMA_PATH,
     Path(__file__).parent / "semantic_cache.sql",
     Path(__file__).parent / "jobs.sql",
+    Path(__file__).parent / "index_meta.sql",
 )
 
 logger = logging.getLogger(__name__)
@@ -61,12 +63,20 @@ class StoredChunk:
 
 
 def ensure_schema(conn: Connection) -> None:
-    """Create the pgvector extension and every table of SCHEMA_FILES (chunks, semantic cache, jobs) if missing."""
+    """Create the pgvector extension and every table of SCHEMA_FILES if missing.
+
+    The tables: chunks, semantic cache, jobs and index_meta.
+    """
     with conn.transaction():
         # Bytes, not str: psycopg types `query` as LiteralString (a guard against SQL built from
         # user input), and a str read from a file is not one. The files are ours, in the repo.
         for path in SCHEMA_FILES:
             conn.execute(path.read_bytes())
+
+
+def stored_vector(row: np.ndarray) -> np.ndarray | None:
+    """The value written to chunks.embedding: the row, or NULL (None) for a passage the model refused."""
+    return None if is_rejected(row) else row
 
 
 def replace_chunks(
@@ -103,7 +113,7 @@ def replace_chunks(
             chunk.start,
             chunk.end,
             chunk.text,
-            vectors[index],
+            stored_vector(vectors[index]),
         )
         for index, chunk in enumerate(chunks)
     ]
@@ -201,6 +211,7 @@ def dense_search(
             1 - (embedding <=> %(q)s::vector) AS score
         FROM chunks
         WHERE strategy = %(strategy)s
+          AND embedding IS NOT NULL
           AND (
                 (%(want_documents)s AND kind = 'document'
                  AND organization_id = %(organization_id)s AND case_room_id = %(case_room_id)s)
@@ -327,7 +338,7 @@ def replace_knowledge_chunks(
             "char_start": chunk.start,
             "char_end": chunk.end,
             "text": chunk.text,
-            "embedding": vectors[index],
+            "embedding": stored_vector(vectors[index]),
         }
         for index, chunk in enumerate(chunks)
     ]

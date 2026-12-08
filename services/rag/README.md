@@ -30,7 +30,7 @@ Each folder still to build has an `__init__.py` that describes its job, and `ing
 
 ## Run it
 
-The databases run in Docker. The service runs on your machine: it reloads on every change, and models can use the Mac's GPU, which Docker on macOS cannot reach.
+The databases run in Docker. The service runs on your machine and reloads on every change. The retrieval models run on NVIDIA's API, so nothing is downloaded and no GPU is needed: set `NVIDIA_API_KEY` in `.env`.
 
 ```bash
 cd services/rag
@@ -64,6 +64,29 @@ To add a dependency, run `uv add <package>` (or `uv add --dev <package>`), then 
 | `POST /v1/retrieve` | Passages for a question, from one case and the shared knowledge | `200` `RetrieveResponse` |
 
 Every `/v1` call needs `Authorization: Bearer $RAG_SERVICE_TOKEN`. The examples in `contract/examples/` show each body.
+
+### Retrieval models (NVIDIA)
+
+| Job | Model (setting) | Endpoint (setting) |
+|---|---|---|
+| Embedding | `nvidia/nemotron-3.5-embed-1b`, 1024 dimensions (`EMBEDDING_MODEL`) | `NVIDIA_EMBEDDINGS_URL` |
+| Rerank | `nvidia/nemotron-3.5-rerank-8b`, sigmoid of its logit (`RERANKER_MODEL`) | `NVIDIA_RERANK_URL` (`{model}` is replaced) |
+
+- Both use `NVIDIA_API_KEY` (build.nvidia.com, trial terms). For a self-hosted NIM, point the two URLs at it
+  (`http://<host>:8000/v1/embeddings`, `http://<host>:8000/v1/ranking`); the key is then optional.
+- Calls are retried on 429, 5xx and timeouts (`NVIDIA_MAX_RETRIES`, exponential backoff, `Retry-After` honoured).
+  Errors and logs carry the status code only, never text.
+- **Degraded modes:** when embedding fails, retrieval answers with BM25 alone; when rerank fails, the fused order
+  is kept; the semantic cache misses and stores nothing. Ingest answers 503 with `Retry-After`; the web app keeps
+  the upload and `npm run rag:backfill` re-sends it.
+- **One embedding model per index:** `index_meta` records the model of the stored vectors and the service refuses to
+  start when `EMBEDDING_MODEL` differs. `uv run python -m scripts.reembed [--dry-run]` re-embeds every chunk from
+  its stored text, then swaps the vectors, empties the semantic cache and records the model in one transaction.
+- The thresholds that depend on the models were chosen again for NVIDIA on 2026-12-07 (`evals/results/nvidia.md`):
+  `GRADE_THRESHOLD` 0.075 (was 0.45 for bge-reranker), `RESOLVE_THRESHOLD` 0.80 kept, semantic cache still off.
+  The same file compares quality and latency with bge-m3 / bge-reranker-v2-m3.
+- Tests never call the API (an autouse fixture refuses it) except those marked `nvidia`:
+  `RAG_RUN_NVIDIA_TESTS=1 uv run pytest -m nvidia`.
 
 **Changing the contract:** edit `app/schemas.py`, `packages/ai/src/retrieval/remote/contract.ts` and the examples together. The Python tests (`tests/test_contract.py`) and the TypeScript tests (`rag-client.test.ts`) both validate the examples, so a change made on one side only fails one of them.
 
@@ -146,13 +169,15 @@ and the recursion limit follows it. Every path ends at `check`, the only node th
 ### Evaluation and the CI gate
 
 - `uv run python -m evals.run_eval [--modes ...]`: golden set v2 (`evals/golden/v2.jsonl`, 100 questions in 7
-  types) under each mode; writes `evals/results/<date>.json` and `.md`. Results of 2026-12-03: `evals/results/week3.md`.
+  types) under each mode; writes `evals/results/<date>.json` and `.md`. Results of 2026-12-03 (bge): `evals/results/week3.md`;
+  of 2026-12-07 (NVIDIA): `evals/results/nvidia.md`.
 - `uv run python -m evals.threshold_sweep <results.json> --mode graph_hybrid`: chooses `grade_threshold`.
 - `uv run python -m evals.gate <results.json>`: compares the production mode (hybrid_rerank) with
   `evals/baselines/retrieval.json`, per question type and metric, and exits 1 on a drop above 0.02.
   `--update-baseline` only on purpose, explained in the PR.
 - CI (`.github/workflows/rag.yml`): tests on every PR; the eval and the gate nightly and on demand, from the
   committed fixtures (`evals/fixtures/`, `python -m evals.fixtures export|load`): no web-app database and no LLM.
+  The eval job embeds and reranks through NVIDIA's API, so it needs the `NVIDIA_API_KEY` repository secret.
 
 **Noise.** Retrieval without an LLM gives the same numbers on every run, but the types are small: with 25
 questions one question is 4 points, with 5 questions (crosslingual) it is 20 points. A 0.02 tolerance on a
@@ -194,5 +219,5 @@ Done in Handout 2, Bài 16:
 5. **Boundary test:** `packages/ai/src/retrieval/remote/rag-client.integration.test.ts` (runs with
    `RAG_SERVICE_URL` set): another organization with the same case room id never receives a passage.
 
-The first call after the service starts loads the models (about 10-16 s), longer than the app's 4 s timeout: that
-question falls back to local BM25. Warm the models at start-up before relying on the service in production.
+Nothing is loaded at start-up: the retrieval models are API calls (embedding about 0.5 s, rerank about 1 s), well
+inside the app's 4 s timeout. When the service is slow or down, the question still falls back to local BM25.

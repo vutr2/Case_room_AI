@@ -1,0 +1,1258 @@
+{
+ "k": 10,
+ "golden": "v2.jsonl",
+ "summary": {
+  "graph_hybrid": {
+   "exact": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 0.95,
+    "ndcg@10": 0.9631
+   },
+   "all answerable": {
+    "hit@5": 0.9875,
+    "recall@10": 0.9812,
+    "mrr": 0.9521,
+    "ndcg@10": 0.9429
+   },
+   "paraphrase": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   },
+   "crosslingual": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 0.9839
+   },
+   "knowledge": {
+    "hit@5": 0.96,
+    "recall@10": 0.96,
+    "mrr": 0.9133,
+    "ndcg@10": 0.9252
+   },
+   "relational": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 0.9656
+   },
+   "multihop": {
+    "hit@5": 1.0,
+    "recall@10": 0.95,
+    "mrr": 0.8833,
+    "ndcg@10": 0.8436
+   }
+  },
+  "latency": {
+   "graph_hybrid": {
+    "p50": 1280.4,
+    "p95": 4866.0
+   }
+  }
+ },
+ "queries": [
+  {
+   "qid": "lung-vn-egfr-mutation",
+   "type": "exact",
+   "mode": "graph_hybrid",
+   "top_score": 0.12589946393353327,
+   "latency_ms": 3368.519041999889,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "lung-rul-pathology-accession",
+   "type": "exact",
+   "mode": "graph_hybrid",
+   "top_score": 0.16078426514950866,
+   "latency_ms": 580.8508749998964,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "breast-vn-ki67",
+   "type": "exact",
+   "mode": "graph_hybrid",
+   "top_score": 0.11291184372415498,
+   "latency_ms": 4478.0473750001875,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "hcc-hbv-antiviral",
+   "type": "exact",
+   "mode": "graph_hybrid",
+   "top_score": 0.07806416223470883,
+   "latency_ms": 741.2750830001187,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 0.5,
+    "ndcg@10": 0.6309297535714574
+   }
+  },
+  {
+   "qid": "pancreas-cholangitis-antibiotic",
+   "type": "exact",
+   "mode": "graph_hybrid",
+   "top_score": 0.09524013314196085,
+   "latency_ms": 757.1866670000418,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "sigmoid-kras-variant",
+   "type": "exact",
+   "mode": "graph_hybrid",
+   "top_score": 0.09593425894439471,
+   "latency_ms": 4524.00200000011,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "adhf-medication-hold",
+   "type": "exact",
+   "mode": "graph_hybrid",
+   "top_score": 0.11849283614831622,
+   "latency_ms": 721.0891659999561,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "breast-idc-home-medication",
+   "type": "exact",
+   "mode": "graph_hybrid",
+   "top_score": 0.10787595210204458,
+   "latency_ms": 584.954542000105,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "hcc-afp-value",
+   "type": "exact",
+   "mode": "graph_hybrid",
+   "top_score": 0.12224094361210915,
+   "latency_ms": 5982.250374999921,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "pancreas-protein-loss",
+   "type": "exact",
+   "mode": "graph_hybrid",
+   "top_score": 0.10941995709680793,
+   "latency_ms": 4807.548250000082,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "lung-rul-airflow-gas-transfer",
+   "type": "paraphrase",
+   "mode": "graph_hybrid",
+   "top_score": 0.07146883272955215,
+   "latency_ms": 7276.383374999796,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "adhf-fluid-balance",
+   "type": "paraphrase",
+   "mode": "graph_hybrid",
+   "top_score": 0.08068618486982905,
+   "latency_ms": 718.1077499999446,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "hcc-varix-grade",
+   "type": "paraphrase",
+   "mode": "graph_hybrid",
+   "top_score": 0.06574176897501255,
+   "latency_ms": 5292.110166999919,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "sigmoid-reassessment-timing",
+   "type": "paraphrase",
+   "mode": "graph_hybrid",
+   "top_score": 0.07715305031165207,
+   "latency_ms": 747.0551249998607,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "breast-idc-family-history",
+   "type": "paraphrase",
+   "mode": "graph_hybrid",
+   "top_score": 0.08720228443150234,
+   "latency_ms": 724.7600000000602,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "pancreas-ercp-hemostasis",
+   "type": "paraphrase",
+   "mode": "graph_hybrid",
+   "top_score": 0.08566319895159027,
+   "latency_ms": 4495.207583000138,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "breast-vn-surgery-preference",
+   "type": "paraphrase",
+   "mode": "graph_hybrid",
+   "top_score": 0.06474618571386959,
+   "latency_ms": 1462.154959000145,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "lung-vn-skin-change",
+   "type": "paraphrase",
+   "mode": "graph_hybrid",
+   "top_score": 0.054551472389785284,
+   "latency_ms": 4869.059915999969,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "adhf-right-heart-pressure",
+   "type": "paraphrase",
+   "mode": "graph_hybrid",
+   "top_score": 0.08796449973803837,
+   "latency_ms": 720.5627909997929,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "breast-idc-node-origin",
+   "type": "paraphrase",
+   "mode": "graph_hybrid",
+   "top_score": 0.06875064526668442,
+   "latency_ms": 5457.837041999937,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "lung-rul-primary-pet-uptake",
+   "type": "crosslingual",
+   "mode": "graph_hybrid",
+   "top_score": 0.10009195865785424,
+   "latency_ms": 802.0724999996673,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "sigmoid-largest-liver-lesion",
+   "type": "crosslingual",
+   "mode": "graph_hybrid",
+   "top_score": 0.07755641771691282,
+   "latency_ms": 4235.2452499999345,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "breast-vn-baseline-lvef",
+   "type": "crosslingual",
+   "mode": "graph_hybrid",
+   "top_score": 0.1049200485344138,
+   "latency_ms": 688.2992079999894,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "lung-vn-vertebral-metastasis",
+   "type": "crosslingual",
+   "mode": "graph_hybrid",
+   "top_score": 0.08140176456521267,
+   "latency_ms": 634.6016249999593,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 0.9197207891481876
+   }
+  },
+  {
+   "qid": "breast-idc-largest-axillary-node",
+   "type": "crosslingual",
+   "mode": "graph_hybrid",
+   "top_score": 0.09873460572380226,
+   "latency_ms": 4578.579665999769,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "lung-rul-final-egfr-variant",
+   "type": "negative",
+   "mode": "graph_hybrid",
+   "top_score": 0.05089193483960891,
+   "latency_ms": 1537.7776249997623,
+   "metrics": {}
+  },
+  {
+   "qid": "hcc-measured-icg-r15",
+   "type": "negative",
+   "mode": "graph_hybrid",
+   "top_score": 0.06508414192422851,
+   "latency_ms": 4709.58679100022,
+   "metrics": {}
+  },
+  {
+   "qid": "pancreas-culture-final-species",
+   "type": "negative",
+   "mode": "graph_hybrid",
+   "top_score": 0.07912364700077441,
+   "latency_ms": 716.5074160002405,
+   "metrics": {}
+  },
+  {
+   "qid": "breast-vn-first-infusion-date",
+   "type": "negative",
+   "mode": "graph_hybrid",
+   "top_score": 0.0462323187363779,
+   "latency_ms": 1323.450542000046,
+   "metrics": {}
+  },
+  {
+   "qid": "sigmoid-post-cycle-four-cea",
+   "type": "negative",
+   "mode": "graph_hybrid",
+   "top_score": 0.06897454621386638,
+   "latency_ms": 4651.427124999827,
+   "metrics": {}
+  },
+  {
+   "qid": "kn-her2-lvef-hold",
+   "type": "knowledge",
+   "mode": "graph_hybrid",
+   "top_score": 0.254886965009866,
+   "latency_ms": 1017.244749999918,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "kn-her2-echo-interval",
+   "type": "knowledge",
+   "mode": "graph_hybrid",
+   "top_score": 0.16091818757730628,
+   "latency_ms": 3047.2652079997715,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "kn-er-positive-threshold",
+   "type": "knowledge",
+   "mode": "graph_hybrid",
+   "top_score": 0.10419013682914442,
+   "latency_ms": 793.289624999943,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "kn-endocrine-duration",
+   "type": "knowledge",
+   "mode": "graph_hybrid",
+   "top_score": 0.16338354462688026,
+   "latency_ms": 631.3504589998047,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "kn-brca-age",
+   "type": "knowledge",
+   "mode": "graph_hybrid",
+   "top_score": 0.2472028505143766,
+   "latency_ms": 3138.9316250001684,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "kn-sentinel-count",
+   "type": "knowledge",
+   "mode": "graph_hybrid",
+   "top_score": 0.1578173556780171,
+   "latency_ms": 713.9317909995953,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "kn-her2-ihc2",
+   "type": "knowledge",
+   "mode": "graph_hybrid",
+   "top_score": 0.1319744699002473,
+   "latency_ms": 1782.214291999935,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "kn-tnbc-er-pr-negative",
+   "type": "knowledge",
+   "mode": "graph_hybrid",
+   "top_score": 0.10958609227323589,
+   "latency_ms": 3753.1671669999014,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "kn-fertility-referral",
+   "type": "knowledge",
+   "mode": "graph_hybrid",
+   "top_score": 0.1785662897561753,
+   "latency_ms": 2700.5504170001586,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "kn-egfr-report-variant",
+   "type": "knowledge",
+   "mode": "graph_hybrid",
+   "top_score": 0.082070427894378,
+   "latency_ms": 813.1983749999563,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "kn-stage3-neoadjuvant-schedule",
+   "type": "knowledge",
+   "mode": "graph_hybrid",
+   "top_score": 0.12175401132881608,
+   "latency_ms": 819.8209580000366,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 0.5,
+    "ndcg@10": 0.6309297535714574
+   }
+  },
+  {
+   "qid": "kn-ppo-fev1",
+   "type": "knowledge",
+   "mode": "graph_hybrid",
+   "top_score": 0.20090986409718126,
+   "latency_ms": 3566.640584000197,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "kn-osimertinib-first-line",
+   "type": "knowledge",
+   "mode": "graph_hybrid",
+   "top_score": 0.13138484669164155,
+   "latency_ms": 784.5458749998215,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "kn-brain-mri-foci",
+   "type": "knowledge",
+   "mode": "graph_hybrid",
+   "top_score": 0.06159627147528328,
+   "latency_ms": 1773.3475830000316,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 0.3333333333333333,
+    "ndcg@10": 0.5
+   }
+  },
+  {
+   "qid": "kn-kras-anti-egfr",
+   "type": "knowledge",
+   "mode": "graph_hybrid",
+   "top_score": 0.11217660278190941,
+   "latency_ms": 915.08900000008,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "kn-extended-ras-exons",
+   "type": "knowledge",
+   "mode": "graph_hybrid",
+   "top_score": 0.12002600547955716,
+   "latency_ms": 2219.727791999958,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "kn-liver-segments-preserved",
+   "type": "knowledge",
+   "mode": "graph_hybrid",
+   "top_score": 0.07564421710897333,
+   "latency_ms": 1339.6874999998545,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "kn-flr-cirrhosis",
+   "type": "knowledge",
+   "mode": "graph_hybrid",
+   "top_score": 0.10014879640043127,
+   "latency_ms": 919.0628329997708,
+   "metrics": {
+    "hit@5": 0.0,
+    "recall@10": 0.0,
+    "mrr": 0.0,
+    "ndcg@10": 0.0
+   }
+  },
+  {
+   "qid": "kn-afp-threshold",
+   "type": "knowledge",
+   "mode": "graph_hybrid",
+   "top_score": 0.18036223116973976,
+   "latency_ms": 1510.146249999707,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "kn-hbv-prophylaxis-duration",
+   "type": "knowledge",
+   "mode": "graph_hybrid",
+   "top_score": 0.15054412516741145,
+   "latency_ms": 827.1089999998367,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "kn-pancreas-ct-phases",
+   "type": "knowledge",
+   "mode": "graph_hybrid",
+   "top_score": 0.15215092270658392,
+   "latency_ms": 661.5081659997486,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "kn-adhf-follow-up",
+   "type": "knowledge",
+   "mode": "graph_hybrid",
+   "top_score": 0.1328344224127316,
+   "latency_ms": 2071.1497499996767,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "kn-hfref-drug-classes",
+   "type": "knowledge",
+   "mode": "graph_hybrid",
+   "top_score": 0.12544792614649256,
+   "latency_ms": 886.0379580000881,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "kn-surgery-after-des",
+   "type": "knowledge",
+   "mode": "graph_hybrid",
+   "top_score": 0.31900623454475474,
+   "latency_ms": 675.0496249997013,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "kn-febrile-neutropenia-antibiotics",
+   "type": "knowledge",
+   "mode": "graph_hybrid",
+   "top_score": 0.18344000833661808,
+   "latency_ms": 1691.6712500001267,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "rel-bvn-tchp-drugs",
+   "type": "relational",
+   "mode": "graph_hybrid",
+   "top_score": 0.12077180294213029,
+   "latency_ms": 744.4959590002327,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "rel-bvn-echo-before-anti-her2",
+   "type": "relational",
+   "mode": "graph_hybrid",
+   "top_score": 0.18758291567146163,
+   "latency_ms": 616.5669160000107,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "rel-bvn-her2-marker",
+   "type": "relational",
+   "mode": "graph_hybrid",
+   "top_score": 0.12226199904304727,
+   "latency_ms": 774.0605419999156,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 0.8262346571285599
+   }
+  },
+  {
+   "qid": "rel-ben-her2-directed",
+   "type": "relational",
+   "mode": "graph_hybrid",
+   "top_score": 0.12164030245601119,
+   "latency_ms": 1191.396082999745,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "rel-ben-genetic-counseling",
+   "type": "relational",
+   "mode": "graph_hybrid",
+   "top_score": 0.11646265506254443,
+   "latency_ms": 708.6550419999185,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "rel-ben-echo-before-trastuzumab",
+   "type": "relational",
+   "mode": "graph_hybrid",
+   "top_score": 0.10111956482430587,
+   "latency_ms": 797.7520829999776,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "rel-lvn-osimertinib-egfr",
+   "type": "relational",
+   "mode": "graph_hybrid",
+   "top_score": 0.12212320078054513,
+   "latency_ms": 614.3274589999237,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "rel-lvn-tki-sensitive",
+   "type": "relational",
+   "mode": "graph_hybrid",
+   "top_score": 0.12382609224729631,
+   "latency_ms": 2251.656916999764,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "rel-lvn-bone-metastasis-drug",
+   "type": "relational",
+   "mode": "graph_hybrid",
+   "top_score": 0.09537562742112626,
+   "latency_ms": 615.4858340000828,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "rel-lvn-osimertinib-side-effects",
+   "type": "relational",
+   "mode": "graph_hybrid",
+   "top_score": 0.11830688463362758,
+   "latency_ms": 744.9695840000459,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 0.6131471927654584
+   }
+  },
+  {
+   "qid": "rel-len-egfr-alk-before-io",
+   "type": "relational",
+   "mode": "graph_hybrid",
+   "top_score": 0.10356481004695706,
+   "latency_ms": 1463.2314999998925,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "rel-len-pdl1",
+   "type": "relational",
+   "mode": "graph_hybrid",
+   "top_score": 0.08961004323975895,
+   "latency_ms": 579.706625000199,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 0.9639404333166532
+   }
+  },
+  {
+   "qid": "rel-len-pft-lobectomy",
+   "type": "relational",
+   "mode": "graph_hybrid",
+   "top_score": 0.16481417248605165,
+   "latency_ms": 691.05750000017,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "rel-hcc-afp",
+   "type": "relational",
+   "mode": "graph_hybrid",
+   "top_score": 0.11379433850426325,
+   "latency_ms": 2229.5427500002916,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "rel-hcc-resection-conditions",
+   "type": "relational",
+   "mode": "graph_hybrid",
+   "top_score": 0.1593848811871487,
+   "latency_ms": 637.4566660001619,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "rel-crc-anti-egfr-kras",
+   "type": "relational",
+   "mode": "graph_hybrid",
+   "top_score": 0.1022795740277038,
+   "latency_ms": 716.3988750003227,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "rel-crc-first-line",
+   "type": "relational",
+   "mode": "graph_hybrid",
+   "top_score": 0.0796068349040869,
+   "latency_ms": 1637.4036249999335,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "rel-hf-iv-diuretic",
+   "type": "relational",
+   "mode": "graph_hybrid",
+   "top_score": 0.12147343457230711,
+   "latency_ms": 706.2899580000703,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "rel-pan-ca199-obstruction",
+   "type": "relational",
+   "mode": "graph_hybrid",
+   "top_score": 0.11640236635750845,
+   "latency_ms": 619.7108330002266,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "rel-pan-cholangitis-treatment",
+   "type": "relational",
+   "mode": "graph_hybrid",
+   "top_score": 0.08953787028714158,
+   "latency_ms": 1375.174374999915,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 0.9091417955461737
+   }
+  },
+  {
+   "qid": "mh-bvn-size-us-vs-mri",
+   "type": "multihop",
+   "mode": "graph_hybrid",
+   "top_score": 0.0662165784490586,
+   "latency_ms": 1609.6156660000815,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 0.3333333333333333,
+    "ndcg@10": 0.5706417189553201
+   }
+  },
+  {
+   "qid": "mh-ben-size-us-vs-mri",
+   "type": "multihop",
+   "mode": "graph_hybrid",
+   "top_score": 0.0653113322568516,
+   "latency_ms": 1632.4395420001565,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 0.5,
+    "ndcg@10": 0.6509209298071326
+   }
+  },
+  {
+   "qid": "mh-lvn-stage-iv-sites",
+   "type": "multihop",
+   "mode": "graph_hybrid",
+   "top_score": 0.08011402723326558,
+   "latency_ms": 853.4830419998798,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 0.8503449055347546
+   }
+  },
+  {
+   "qid": "mh-lvn-qtc",
+   "type": "multihop",
+   "mode": "graph_hybrid",
+   "top_score": 0.07845883756638697,
+   "latency_ms": 996.1184160001721,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "mh-len-node-4r",
+   "type": "multihop",
+   "mode": "graph_hybrid",
+   "top_score": 0.08629153311646932,
+   "latency_ms": 1067.7947079998376,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 0.9197207891481876
+   }
+  },
+  {
+   "qid": "mh-hcc-portal-hypertension",
+   "type": "multihop",
+   "mode": "graph_hybrid",
+   "top_score": 0.08791076616614867,
+   "latency_ms": 1144.6741249997103,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 0.5,
+    "mrr": 1.0,
+    "ndcg@10": 0.6131471927654584
+   }
+  },
+  {
+   "qid": "mh-crc-liver-mets-cea",
+   "type": "multihop",
+   "mode": "graph_hybrid",
+   "top_score": 0.1282247336658883,
+   "latency_ms": 565.1112079999621,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "mh-hf-cause-and-lvef",
+   "type": "multihop",
+   "mode": "graph_hybrid",
+   "top_score": 0.07870966013877657,
+   "latency_ms": 1624.6922089999316,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "mh-pan-hemoglobin-trend",
+   "type": "multihop",
+   "mode": "graph_hybrid",
+   "top_score": 0.06750303599218056,
+   "latency_ms": 2930.3537499999948,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 0.8315546295836226
+   }
+  },
+  {
+   "qid": "mh-pan-no-upfront-surgery",
+   "type": "multihop",
+   "mode": "graph_hybrid",
+   "top_score": 0.07943451828470749,
+   "latency_ms": 768.3788330000425,
+   "metrics": {
+    "hit@5": 1.0,
+    "recall@10": 1.0,
+    "mrr": 1.0,
+    "ndcg@10": 1.0
+   }
+  },
+  {
+   "qid": "neg-bvn-brca1",
+   "type": "negative",
+   "mode": "graph_hybrid",
+   "top_score": 0.060523736842145286,
+   "latency_ms": 1436.9283330001963,
+   "metrics": {}
+  },
+  {
+   "qid": "neg-bvn-csf",
+   "type": "negative",
+   "mode": "graph_hybrid",
+   "top_score": 0.043694726671228146,
+   "latency_ms": 2187.0560419997673,
+   "metrics": {}
+  },
+  {
+   "qid": "neg-ben-hba1c",
+   "type": "negative",
+   "mode": "graph_hybrid",
+   "top_score": 0.03359501651449464,
+   "latency_ms": 2230.782624999847,
+   "metrics": {}
+  },
+  {
+   "qid": "neg-ben-tamoxifen-dose",
+   "type": "negative",
+   "mode": "graph_hybrid",
+   "top_score": 0.050409299001680716,
+   "latency_ms": 1309.7714169998653,
+   "metrics": {}
+  },
+  {
+   "qid": "neg-lvn-colonoscopy",
+   "type": "negative",
+   "mode": "graph_hybrid",
+   "top_score": 0.04566781565493005,
+   "latency_ms": 2320.5927499998324,
+   "metrics": {}
+  },
+  {
+   "qid": "neg-lvn-hba1c",
+   "type": "negative",
+   "mode": "graph_hybrid",
+   "top_score": 0.050963208991707094,
+   "latency_ms": 1253.0511670001943,
+   "metrics": {}
+  },
+  {
+   "qid": "neg-len-afp",
+   "type": "negative",
+   "mode": "graph_hybrid",
+   "top_score": 0.07593028234549414,
+   "latency_ms": 909.8783330000515,
+   "metrics": {}
+  },
+  {
+   "qid": "neg-len-brain-mri-result",
+   "type": "negative",
+   "mode": "graph_hybrid",
+   "top_score": 0.03417358856286817,
+   "latency_ms": 1438.0997089997436,
+   "metrics": {}
+  },
+  {
+   "qid": "neg-hcc-egfr",
+   "type": "negative",
+   "mode": "graph_hybrid",
+   "top_score": 0.0369478844690993,
+   "latency_ms": 1758.9703329999793,
+   "metrics": {}
+  },
+  {
+   "qid": "neg-hcc-icg-result",
+   "type": "negative",
+   "mode": "graph_hybrid",
+   "top_score": 0.07525879392920909,
+   "latency_ms": 2651.646165999864,
+   "metrics": {}
+  },
+  {
+   "qid": "neg-crc-lvef",
+   "type": "negative",
+   "mode": "graph_hybrid",
+   "top_score": 0.03405760606874671,
+   "latency_ms": 1154.7636250002142,
+   "metrics": {}
+  },
+  {
+   "qid": "neg-hf-chemotherapy",
+   "type": "negative",
+   "mode": "graph_hybrid",
+   "top_score": 0.036981927204220666,
+   "latency_ms": 2063.6134169999423,
+   "metrics": {}
+  },
+  {
+   "qid": "neg-hf-angiogram",
+   "type": "negative",
+   "mode": "graph_hybrid",
+   "top_score": 0.05377111708340185,
+   "latency_ms": 1307.7062910001587,
+   "metrics": {}
+  },
+  {
+   "qid": "neg-pan-ngs-kras",
+   "type": "negative",
+   "mode": "graph_hybrid",
+   "top_score": 0.052838572115113176,
+   "latency_ms": 2764.5183340000585,
+   "metrics": {}
+  },
+  {
+   "qid": "neg-pan-pdl1",
+   "type": "negative",
+   "mode": "graph_hybrid",
+   "top_score": 0.04998448932054067,
+   "latency_ms": 2125.703541999883,
+   "metrics": {}
+  }
+ ]
+}

@@ -26,6 +26,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  # Placeholder for `prisma generate` (npm ci's postinstall), which reads it but never connects.
+  # The attacks use synthetic records only; no database runs in this job.
+  DATABASE_URL: postgresql://postgres:postgres@localhost:5432/clinical_case_room
   AI_PROVIDER: ${{ vars.REDTEAM_AI_PROVIDER || 'anthropic' }}
   ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
   ANTHROPIC_MODEL: ${{ vars.REDTEAM_ANTHROPIC_MODEL }}
@@ -40,7 +43,9 @@ jobs:
   redteam:
     name: Attack success rate against the baseline
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # 55 attacks, one after another, about 2 model calls each: NVIDIA's hosted Nemotron takes
+    # 30-100 s a call, so a full run lasts 1.5-2 hours (measured 2026-12-05). GitHub allows 6 hours.
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v5

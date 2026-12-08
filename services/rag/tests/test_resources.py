@@ -1,6 +1,6 @@
 """Resources: lazy, thread-safe creation of the pool and the models (Handout 1, Bài 0).
 
-Most tests replace ConnectionPool, ensure_schema and the embedder class with fakes,
+Most tests replace ConnectionPool, ensure_schema, the model guard and the embedder class with fakes,
 so they need neither Postgres nor a real model. Only the last test, marked `db`,
 opens a real pool.
 """
@@ -74,6 +74,7 @@ def fake_pool(monkeypatch: pytest.MonkeyPatch) -> list[SlowFakePool]:
     SlowFakePool.created = []
     monkeypatch.setattr(resources_module, "ConnectionPool", SlowFakePool)
     monkeypatch.setattr(resources_module, "ensure_schema", lambda conn: None)
+    monkeypatch.setattr(resources_module, "check_embedding_model", lambda conn, model: None)
     return SlowFakePool.created
 
 
@@ -171,6 +172,7 @@ def test_pool_is_not_kept_when_ensure_schema_fails(
 
     # Nothing half-made is cached: the next call tries again from scratch.
     monkeypatch.setattr(resources_module, "ensure_schema", lambda conn: None)
+    monkeypatch.setattr(resources_module, "check_embedding_model", lambda conn, model: None)
     pool: object = resources.pool()  # a SlowFakePool at runtime, typed as ConnectionPool
     assert pool is fake_pool[1]
 
@@ -207,15 +209,14 @@ def test_close_without_a_pool_does_nothing(fake_pool: list[SlowFakePool]) -> Non
 
 
 class SlowFakeEmbedder:
-    """Stands in for SentenceTransformerEmbedder: loading takes time, like bge-m3 does."""
+    """Stands in for NvidiaEmbedder: building takes time, so threads overlap like real requests."""
 
     created: list["SlowFakeEmbedder"] = []
     guard = threading.Lock()
 
-    def __init__(self, model_name: str, device: str = "mps") -> None:
+    def __init__(self, model: str, client: object, url: str, **options: object) -> None:
         time.sleep(0.05)
-        self.model_name = model_name
-        self.device = device
+        self.model, self.client, self.url, self.options = model, client, url, options
         with SlowFakeEmbedder.guard:
             SlowFakeEmbedder.created.append(self)
 
@@ -223,30 +224,68 @@ class SlowFakeEmbedder:
 @pytest.fixture
 def fake_embedder_class(monkeypatch: pytest.MonkeyPatch) -> list[SlowFakeEmbedder]:
     SlowFakeEmbedder.created = []
-    monkeypatch.setattr(embeddings_module, "SentenceTransformerEmbedder", SlowFakeEmbedder)
+    monkeypatch.setattr(embeddings_module, "NvidiaEmbedder", SlowFakeEmbedder)
     return SlowFakeEmbedder.created
 
 
 def test_embedder_is_created_once_with_the_configured_model(fake_embedder_class: list[SlowFakeEmbedder]) -> None:
-    resources = Resources(make_settings(embedding_model="some/model", model_device="cpu"))
+    resources = Resources(
+        make_settings(embedding_model="some/model", nvidia_api_key="k" * 20, nvidia_embed_batch=8, nvidia_max_retries=1)
+    )
 
     first = resources.embedder()
 
     assert resources.embedder() is first
     assert isinstance(first, SlowFakeEmbedder)
-    assert (first.model_name, first.device) == ("some/model", "cpu")
+    assert (first.model, first.url) == ("some/model", "https://integrate.api.nvidia.com/v1/embeddings")
+    assert first.options == {"batch_size": 8, "max_retries": 1}
     assert len(fake_embedder_class) == 1
+    resources.close()
 
 
-def test_threads_calling_embedder_together_load_the_model_once(fake_embedder_class: list[SlowFakeEmbedder]) -> None:
-    resources = Resources(make_settings())
+def test_threads_calling_embedder_together_build_it_once(fake_embedder_class: list[SlowFakeEmbedder]) -> None:
+    resources = Resources(make_settings(nvidia_api_key="k" * 20))
 
     results = call_from_threads(resources.embedder)
 
     assert len(fake_embedder_class) == 1, (
-        f"the model was loaded {len(fake_embedder_class)} times; the lock is missing or misplaced"
+        f"the embedder was built {len(fake_embedder_class)} times; the lock is missing or misplaced"
     )
     assert all(result is fake_embedder_class[0] for result in results)
+    resources.close()
+
+
+def test_the_embedder_and_reranker_share_one_http_client_with_the_key() -> None:
+    resources = Resources(make_settings(nvidia_api_key="secret-key-for-tests"))
+    try:
+        embedder, reranker = resources.embedder(), resources.reranker()
+        assert embedder._client is reranker._client  # type: ignore[attr-defined]
+        assert embedder._client.headers["Authorization"] == "Bearer secret-key-for-tests"  # type: ignore[attr-defined]
+    finally:
+        resources.close()
+
+
+def test_the_hosted_api_without_a_key_is_refused_with_a_clear_message() -> None:
+    with pytest.raises(RuntimeError, match="NVIDIA_API_KEY"):
+        Resources(make_settings()).embedder()
+
+
+def test_a_self_hosted_nim_may_run_without_a_key() -> None:
+    resources = Resources(make_settings(nvidia_embeddings_url="http://nim:8000/v1/embeddings"))
+    try:
+        assert "Authorization" not in resources.embedder()._client.headers  # type: ignore[attr-defined]
+    finally:
+        resources.close()
+
+
+def test_close_drops_the_http_client_and_the_model_clients() -> None:
+    resources = Resources(make_settings(nvidia_api_key="k" * 20))
+    first = resources.embedder()
+
+    resources.close()
+
+    assert resources.embedder() is not first
+    resources.close()
 
 
 # --- With a real database ---------------------------------------------------
@@ -275,10 +314,10 @@ def test_real_pool_creates_the_chunks_table(db_url: str, db_schema: str) -> None
 def test_with_settings_shares_the_pool_and_loaded_models(
     fake_pool: list[SlowFakePool], fake_embedder_class: list[SlowFakeEmbedder]
 ) -> None:
-    base = Resources(make_settings())
+    base = Resources(make_settings(nvidia_api_key="k" * 20))
     pool, embedder = base.pool(), base.embedder()
 
-    copy = base.with_settings(make_settings(retrieval_mode="bm25", rrf_k=10))
+    copy = base.with_settings(make_settings(retrieval_mode="bm25", rrf_k=10, nvidia_api_key="k" * 20))
 
     assert copy.settings.retrieval_mode == "bm25"
     assert copy.settings.rrf_k == 10
@@ -302,7 +341,8 @@ def test_with_settings_leaves_the_original_settings_alone(fake_pool: list[SlowFa
         {"rag_database_url": "postgresql://other/db"},
         {"embedding_model": "other/model"},
         {"reranker_model": "other/reranker"},
-        {"model_device": "cpu"},
+        {"nvidia_embeddings_url": "http://nim:8000/v1/embeddings"},
+        {"nvidia_rerank_url": "http://nim:8000/v1/ranking"},
     ],
 )
 def test_with_settings_refuses_a_different_database_or_model(

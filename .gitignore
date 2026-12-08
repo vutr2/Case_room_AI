@@ -59,9 +59,7 @@ services/rag/distill/models/
 # Personal editor settings
 .vscode/
 
-# Production server state (deploy/): secrets, database CA certificate, current release
+# Production server state (deploy/): secrets, current release
 deploy/.env
 deploy/.env.tmp
 deploy/.current-tag
-deploy/certs/*
-!deploy/certs/.gitkeep

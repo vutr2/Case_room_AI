@@ -1,18 +1,20 @@
-# Clinical Case Room: production deployment on one DigitalOcean Droplet (docs/DEPLOY_DIGITALOCEAN.md).
+# Clinical Case Room: production demo on ONE virtual machine (docs/DEPLOY_FREE.md).
 #
-# Stateless containers here; state lives in managed services:
-#   PostgreSQL 16 + pgvector  DigitalOcean Managed Database (two databases: the app's, the index)
-#   uploaded originals        DigitalOcean Spaces (S3 API)
-#   entity graph              Neo4j AuraDB
-#   models                    NVIDIA API (generation, embedding, rerank)
+# Everything runs here, so it fits a free cloud VM (Oracle Cloud Always Free, Arm, 2 OCPU / 12 GB):
+#   caddy        HTTPS (Let's Encrypt), security headers, optional site password; the only open ports
+#   web          Next.js app
+#   rag          retrieval service (FastAPI): hybrid search + NVIDIA rerank; rag-worker: its background jobs
+#   postgres     PostgreSQL 16 + pgvector: two databases, the app's and the retrieval index
+#   neo4j        entity graph (Community edition)
+#   models       NVIDIA API (generation, embedding, rerank): nothing runs on the VM's CPU
+# Uploaded originals are kept in the storage-data volume (or in S3 when S3_BUCKET is set).
 #
 # Images come from GitHub Container Registry, built by .github/workflows/deploy.yml for one commit.
 # Every value is read from deploy/.env (created by ./init-env.sh, never committed).
 #
 #   ./deploy.sh <image tag>     # pull, migrate, start or update (what the GitHub workflow runs)
 #   ./seed-demo.sh --yes        # ERASE and reload the synthetic demo data, index it, build the graph
-#
-# Only Caddy publishes ports. The web app reaches the RAG service on the private network.
+#   ./backup.sh                 # dump both databases to /opt/case-room/backups (nightly by cron)
 
 name: case-room
 
@@ -28,10 +30,14 @@ x-logging: &logging
     max-size: "10m"
     max-file: "5"
 
+# The database URLs, built from the generated passwords (hex: safe in a URL). Private network only.
+x-app-database-url: &app-database-url postgresql://case_room_app:${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in deploy/.env}@postgres:5432/case_room
+x-rag-database-url: &rag-database-url postgresql://case_room_rag:${RAG_DB_PASSWORD:?Set RAG_DB_PASSWORD in deploy/.env}@postgres:5432/case_room_rag
+
 # Shared by the web app and the tools image (seed, backfill).
 x-app-environment: &app-environment
   NODE_ENV: production
-  DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in deploy/.env}
+  DATABASE_URL: *app-database-url
   AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET in deploy/.env}
   APP_URL: https://${DOMAIN:?Set DOMAIN in deploy/.env}
   AUTH_URL: https://${DOMAIN}
@@ -49,7 +55,8 @@ x-app-environment: &app-environment
   RAG_SERVICE_TOKEN: ${RAG_SERVICE_TOKEN:?Set RAG_SERVICE_TOKEN in deploy/.env}
   RAG_SERVICE_TIMEOUT_MS: ${RAG_SERVICE_TIMEOUT_MS:-8000}
   SEMANTIC_CACHE: "off"
-  # Caps for a shared demo, counted in the database (0 disables a cap).
+  # Caps for a shared demo, counted in the database (0 disables a cap). NVIDIA's free tier allows
+  # about 40 requests a minute for the whole key.
   AI_DAILY_REQUESTS_TOTAL: ${AI_DAILY_REQUESTS_TOTAL:-300}
   AI_DAILY_REQUESTS_PER_ORG: ${AI_DAILY_REQUESTS_PER_ORG:-150}
   AI_REQUESTS_PER_USER_PER_MINUTE: ${AI_REQUESTS_PER_USER_PER_MINUTE:-6}
@@ -61,22 +68,22 @@ x-app-environment: &app-environment
   EMAIL_TRANSPORT: ${EMAIL_TRANSPORT:-none}
   SMTP_URL: ${SMTP_URL:-}
   EMAIL_FROM: ${EMAIL_FROM:-}
-  # Uploaded originals in Spaces (S3 API). Spaces rejects the SSE header, so it is empty.
-  S3_BUCKET: ${S3_BUCKET:?Set S3_BUCKET in deploy/.env}
-  S3_REGION: ${S3_REGION:-sgp1}
-  S3_ENDPOINT: ${S3_ENDPOINT:-https://sgp1.digitaloceanspaces.com}
-  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?Set S3_ACCESS_KEY_ID in deploy/.env}
-  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?Set S3_SECRET_ACCESS_KEY in deploy/.env}
-  S3_FORCE_PATH_STYLE: "false"
-  S3_SERVER_SIDE_ENCRYPTION: ""
+  # Uploaded originals: the storage-data volume, unless S3_BUCKET is set (any S3-compatible service).
+  STORAGE_DIR: /data/storage
+  S3_BUCKET: ${S3_BUCKET:-}
+  S3_REGION: ${S3_REGION:-}
+  S3_ENDPOINT: ${S3_ENDPOINT:-}
+  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+  S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-}
   OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
 
 x-rag-environment: &rag-environment
   RAG_SERVICE_TOKEN: ${RAG_SERVICE_TOKEN}
-  RAG_DATABASE_URL: ${RAG_DATABASE_URL:?Set RAG_DATABASE_URL in deploy/.env}
+  RAG_DATABASE_URL: *rag-database-url
   NVIDIA_API_KEY: ${NVIDIA_API_KEY}
-  NEO4J_URI: ${NEO4J_URI:?Set NEO4J_URI in deploy/.env}
-  NEO4J_USER: ${NEO4J_USER:-neo4j}
+  NEO4J_URI: bolt://neo4j:7687
+  NEO4J_USER: neo4j
   NEO4J_PASSWORD: ${NEO4J_PASSWORD:?Set NEO4J_PASSWORD in deploy/.env}
   RETRIEVAL_MODE: ${RETRIEVAL_MODE:-hybrid_rerank}
   # Entity extraction for the graph: NVIDIA's OpenAI-compatible endpoint. Must equal the model of the
@@ -86,15 +93,67 @@ x-rag-environment: &rag-environment
   GRAPH_BUILD_ON_INGEST: ${GRAPH_BUILD_ON_INGEST:-true}
   OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
 
+x-rag-depends: &rag-depends
+  postgres:
+    condition: service_healthy
+  neo4j:
+    condition: service_healthy
+
 services:
+  # PostgreSQL 16 + pgvector. postgres-init.sh creates the two databases and their users on the
+  # first start (an empty volume). Not reachable from outside the VM.
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+      RAG_DB_PASSWORD: ${RAG_DB_PASSWORD}
+      TZ: UTC
+    command: ["postgres", "-c", "shared_buffers=256MB", "-c", "max_connections=100"]
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./postgres-init.sh:/docker-entrypoint-initdb.d/10-case-room.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d case_room_rag"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    shm_size: 256m
+    mem_limit: 1g
+    logging: *logging
+    restart: unless-stopped
+
+  # Entity graph. Rebuildable from the index at any time (scripts.build_graph), so not backed up.
+  neo4j:
+    image: neo4j:5-community
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD}
+      NEO4J_server_memory_heap_initial__size: 512m
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 256m
+      NEO4J_server_http_enabled: "false"
+    volumes:
+      - neo4j-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ': > /dev/tcp/127.0.0.1/7687'"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 40s
+    mem_limit: 1200m
+    logging: *logging
+    restart: unless-stopped
+
   # Release step: applies pending migrations of the app database, then exits (deploy.sh runs it).
   migrate:
     image: *migrate-image
     profiles: ["release"]
     environment:
-      DATABASE_URL: ${DATABASE_URL}
-    volumes:
-      - ./certs:/certs:ro
+      DATABASE_URL: *app-database-url
+    depends_on:
+      postgres:
+        condition: service_healthy
     logging: *logging
     restart: "no"
 
@@ -102,7 +161,7 @@ services:
     image: *web-image
     environment: *app-environment
     volumes:
-      - ./certs:/certs:ro
+      - storage-data:/data/storage
     depends_on:
       rag:
         condition: service_healthy
@@ -114,8 +173,7 @@ services:
   rag:
     image: *rag-image
     environment: *rag-environment
-    volumes:
-      - ./certs:/certs:ro
+    depends_on: *rag-depends
     mem_limit: 768m
     logging: *logging
     restart: unless-stopped
@@ -125,8 +183,6 @@ services:
     image: *rag-image
     command: ["python", "-m", "scripts.worker"]
     environment: *rag-environment
-    volumes:
-      - ./certs:/certs:ro
     healthcheck:
       disable: true
     depends_on:
@@ -165,8 +221,6 @@ services:
     image: *tools-image
     profiles: ["ops"]
     environment: *app-environment
-    volumes:
-      - ./certs:/certs:ro
     depends_on:
       rag:
         condition: service_healthy
@@ -179,8 +233,7 @@ services:
     image: *rag-image
     profiles: ["ops"]
     environment: *rag-environment
-    volumes:
-      - ./certs:/certs:ro
+    depends_on: *rag-depends
     healthcheck:
       disable: true
     mem_limit: 512m
@@ -188,5 +241,8 @@ services:
     restart: "no"
 
 volumes:
+  pg-data:
+  neo4j-data:
+  storage-data:
   caddy-data:
   caddy-config:

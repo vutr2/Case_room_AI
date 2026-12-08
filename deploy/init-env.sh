@@ -26,6 +26,10 @@ set_value() {
 set_value AUTH_SECRET "$(openssl rand -base64 32)"
 set_value RAG_SERVICE_TOKEN "$(openssl rand -hex 32)"
 set_value PROMPT_NONCE_SECRET "$(openssl rand -hex 32)"
+# Hex only: the database passwords go into connection URLs unescaped.
+for key in POSTGRES_PASSWORD APP_DB_PASSWORD RAG_DB_PASSWORD NEO4J_PASSWORD; do
+  set_value "$key" "$(openssl rand -hex 24)"
+done
 
 site_password="$(openssl rand -base64 18 | tr -d '/+=' | cut -c1-20)"
 # Caddy's own bcrypt. Single quotes: the hash contains "$", which Compose would read as a variable.
@@ -34,12 +38,12 @@ set_value SITE_PASSWORD_HASH "$site_hash" single
 chmod 600 .env
 
 cat <<EOF
-deploy/.env created (mode 600). Generated: AUTH_SECRET, RAG_SERVICE_TOKEN, PROMPT_NONCE_SECRET, SITE_PASSWORD_HASH.
+deploy/.env created (mode 600). Generated: AUTH_SECRET, RAG_SERVICE_TOKEN, PROMPT_NONCE_SECRET, SITE_PASSWORD_HASH,
+POSTGRES_PASSWORD, APP_DB_PASSWORD, RAG_DB_PASSWORD, NEO4J_PASSWORD.
 
 Site login (shown only now, save it in your password manager):
   user:     $(grep '^SITE_USER=' .env | cut -d= -f2- | tr -d '"')
   password: ${site_password}
 
-Now fill by hand: DOMAIN, DATABASE_URL, RAG_DATABASE_URL, S3_*, NEO4J_*, NVIDIA_API_KEY.
-Then put the database CA certificate at deploy/certs/do-ca.crt.
+Now fill by hand: DOMAIN and NVIDIA_API_KEY (nano .env).
 EOF

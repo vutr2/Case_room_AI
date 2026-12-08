@@ -1,4 +1,4 @@
-# Reverse proxy of the deployment (docs/DEPLOY_DIGITALOCEAN.md).
+# Reverse proxy of the deployment (docs/DEPLOY_FREE.md).
 # Caddy obtains and renews the HTTPS certificate for {$DOMAIN} by itself (DNS must point here first).
 # It ignores any X-Forwarded-For sent by clients (no trusted proxies are configured) and sends the real
 # client address, which the app's per-address limits rely on.

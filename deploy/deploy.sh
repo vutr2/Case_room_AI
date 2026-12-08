@@ -14,7 +14,6 @@ cd "$(dirname "$0")"
 tag="${1:?usage: ./deploy.sh <image tag>}"
 [[ "$tag" =~ ^[A-Za-z0-9._-]{1,128}$ ]] || { echo "invalid tag: $tag" >&2; exit 2; }
 [[ -f .env ]] || { echo "deploy/.env is missing: run ./init-env.sh first" >&2; exit 1; }
-[[ -f certs/do-ca.crt ]] || { echo "deploy/certs/do-ca.crt is missing (database CA certificate)" >&2; exit 1; }
 
 previous="$(cat .current-tag 2>/dev/null || true)"
 export IMAGE_TAG="$tag"
@@ -22,13 +21,13 @@ compose() { docker compose --env-file .env "$@"; }
 
 echo "==> pull $tag"
 # The tools image too: seed-demo.sh runs later, after the registry login of the workflow has ended.
-compose --profile release --profile ops pull --quiet migrate web rag rag-worker caddy tools
+compose --profile release --profile ops pull --quiet postgres neo4j migrate web rag rag-worker caddy tools
 
-echo "==> migrations"
+echo "==> migrations (starts postgres first if needed)"
 compose --profile release run --rm migrate
 
 echo "==> start"
-compose up -d --remove-orphans web rag rag-worker caddy
+compose up -d --remove-orphans postgres neo4j web rag rag-worker caddy
 
 echo "==> wait for the app to be ready"
 for _ in $(seq 1 60); do

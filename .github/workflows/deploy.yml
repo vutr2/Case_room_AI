@@ -1,13 +1,15 @@
 name: Deploy
 
-# Production demo on one DigitalOcean Droplet (docs/DEPLOY_DIGITALOCEAN.md).
+# Production demo on one VM (docs/DEPLOY_FREE.md), e.g. Oracle Cloud Always Free (Arm).
 #
 # - After CI passes on main: build the four images of that commit, push them to GitHub Container
 #   Registry (ghcr.io), then on the server: update deploy/, pull, migrate, restart (deploy/deploy.sh).
 # - Run workflow by hand: same for the head of main, or, with "tag", release an image tag that was
 #   already built (a rollback: the tags are commit SHAs, deploy/.current-tag shows the current one).
 #
-# Off until the repository variable DEPLOY_ENABLED is "true". Needs, in the "production" environment:
+# Off until the repository variable DEPLOY_ENABLED is "true". Images are built for Arm (linux/arm64, on
+# GitHub's Arm runners) unless the repository variable DEPLOY_ARCH is "amd64" (an x86 VM).
+# Needs, in the "production" environment:
 #   secrets   DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY (private key), DEPLOY_KNOWN_HOSTS
 #   variable  DEPLOY_DOMAIN (shown as the environment URL)
 # Application secrets never pass through GitHub: they live in deploy/.env on the server.
@@ -73,7 +75,8 @@ jobs:
     name: Image ${{ matrix.name }}
     needs: plan
     if: needs.plan.outputs.build == 'true'
-    runs-on: ubuntu-latest
+    # Native runner of the VM's architecture: no emulation (free for public repositories).
+    runs-on: ${{ vars.DEPLOY_ARCH == 'amd64' && 'ubuntu-latest' || 'ubuntu-24.04-arm' }}
     timeout-minutes: 40
     permissions:
       contents: read
@@ -108,7 +111,7 @@ jobs:
         with:
           context: ${{ matrix.context }}
           target: ${{ matrix.target }}
-          platforms: linux/amd64
+          platforms: linux/${{ vars.DEPLOY_ARCH == 'amd64' && 'amd64' || 'arm64' }}
           push: true
           provenance: false
           tags: ${{ needs.plan.outputs.prefix }}/${{ matrix.name }}:${{ needs.plan.outputs.sha }}

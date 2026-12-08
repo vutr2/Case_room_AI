@@ -1,8 +1,8 @@
 # RAG service: tests on every pull request, the retrieval quality gate every night (Handout 2, Bài 17).
 #
 # test  every PR touching services/rag: lint, types, and pytest against a real pgvector, with the fake
-#       embedder/reranker/extractor (no model download). Tests marked neo4j or model are skipped.
-# eval  nightly and on demand (Actions > RAG > Run workflow, pick the branch): real models on CPU, Postgres
+#       embedder/reranker/extractor (no model API call). Tests marked neo4j or nvidia are skipped.
+# eval  nightly and on demand (Actions > RAG > Run workflow, pick the branch): NVIDIA embed/rerank API, Postgres
 #       and Neo4j, the committed synthetic fixtures, then evals/gate.py against evals/baselines/retrieval.json.
 #       The extraction cache fixture means the graph is built without any LLM call or secret.
 #       Run it by hand on a branch that changes retrieval before merging it.

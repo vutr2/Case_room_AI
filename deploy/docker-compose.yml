@@ -1,0 +1,192 @@
+# Clinical Case Room: production deployment on one DigitalOcean Droplet (docs/DEPLOY_DIGITALOCEAN.md).
+#
+# Stateless containers here; state lives in managed services:
+#   PostgreSQL 16 + pgvector  DigitalOcean Managed Database (two databases: the app's, the index)
+#   uploaded originals        DigitalOcean Spaces (S3 API)
+#   entity graph              Neo4j AuraDB
+#   models                    NVIDIA API (generation, embedding, rerank)
+#
+# Images come from GitHub Container Registry, built by .github/workflows/deploy.yml for one commit.
+# Every value is read from deploy/.env (created by ./init-env.sh, never committed).
+#
+#   ./deploy.sh <image tag>     # pull, migrate, start or update (what the GitHub workflow runs)
+#   ./seed-demo.sh --yes        # ERASE and reload the synthetic demo data, index it, build the graph
+#
+# Only Caddy publishes ports. The web app reaches the RAG service on the private network.
+
+name: case-room
+
+x-images:
+  web: &web-image ${IMAGE_PREFIX:-ghcr.io/vutr2/case_room_ai}/web:${IMAGE_TAG:?Set IMAGE_TAG (deploy.sh does)}
+  migrate: &migrate-image ${IMAGE_PREFIX:-ghcr.io/vutr2/case_room_ai}/migrate:${IMAGE_TAG}
+  tools: &tools-image ${IMAGE_PREFIX:-ghcr.io/vutr2/case_room_ai}/tools:${IMAGE_TAG}
+  rag: &rag-image ${IMAGE_PREFIX:-ghcr.io/vutr2/case_room_ai}/rag:${IMAGE_TAG}
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+# Shared by the web app and the tools image (seed, backfill).
+x-app-environment: &app-environment
+  NODE_ENV: production
+  DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in deploy/.env}
+  AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET in deploy/.env}
+  APP_URL: https://${DOMAIN:?Set DOMAIN in deploy/.env}
+  AUTH_URL: https://${DOMAIN}
+  SOURCE_CODE_URL: ${SOURCE_CODE_URL:-https://github.com/vutr2/Case_room_AI}
+  # Models: NVIDIA's hosted API (or a self-hosted NIM through NVIDIA_BASE_URL).
+  AI_PROVIDER: ${AI_PROVIDER:-nvidia}
+  NVIDIA_API_KEY: ${NVIDIA_API_KEY:?Set NVIDIA_API_KEY in deploy/.env}
+  NVIDIA_MODEL: ${NVIDIA_MODEL:-nvidia/nemotron-3.5-super-vl-120b-a12b}
+  NVIDIA_SMALL_MODEL: ${NVIDIA_SMALL_MODEL:-}
+  NVIDIA_BASE_URL: ${NVIDIA_BASE_URL:-}
+  PROMPT_NONCE_SECRET: ${PROMPT_NONCE_SECRET:?Set PROMPT_NONCE_SECRET in deploy/.env}
+  # Retrieval service on the private network. Its p95 measured from a Mac was 3.8 s (hybrid_rerank,
+  # services/rag/evals/results/nvidia.md): 8 s leaves room; a slower answer falls back to local BM25.
+  RAG_SERVICE_URL: http://rag:8000
+  RAG_SERVICE_TOKEN: ${RAG_SERVICE_TOKEN:?Set RAG_SERVICE_TOKEN in deploy/.env}
+  RAG_SERVICE_TIMEOUT_MS: ${RAG_SERVICE_TIMEOUT_MS:-8000}
+  SEMANTIC_CACHE: "off"
+  # Caps for a shared demo, counted in the database (0 disables a cap).
+  AI_DAILY_REQUESTS_TOTAL: ${AI_DAILY_REQUESTS_TOTAL:-300}
+  AI_DAILY_REQUESTS_PER_ORG: ${AI_DAILY_REQUESTS_PER_ORG:-150}
+  AI_REQUESTS_PER_USER_PER_MINUTE: ${AI_REQUESTS_PER_USER_PER_MINUTE:-6}
+  AI_CONCURRENT_RUNS_PER_ORG: ${AI_CONCURRENT_RUNS_PER_ORG:-2}
+  # Demo access: the synthetic accounts are listed on the sign-in page; nobody can sign up.
+  DEMO_LOGIN: ${DEMO_LOGIN:-true}
+  PUBLIC_DEMO: ${PUBLIC_DEMO:-true}
+  PUBLIC_SIGNUP: "false"
+  EMAIL_TRANSPORT: ${EMAIL_TRANSPORT:-none}
+  SMTP_URL: ${SMTP_URL:-}
+  EMAIL_FROM: ${EMAIL_FROM:-}
+  # Uploaded originals in Spaces (S3 API). Spaces rejects the SSE header, so it is empty.
+  S3_BUCKET: ${S3_BUCKET:?Set S3_BUCKET in deploy/.env}
+  S3_REGION: ${S3_REGION:-sgp1}
+  S3_ENDPOINT: ${S3_ENDPOINT:-https://sgp1.digitaloceanspaces.com}
+  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?Set S3_ACCESS_KEY_ID in deploy/.env}
+  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?Set S3_SECRET_ACCESS_KEY in deploy/.env}
+  S3_FORCE_PATH_STYLE: "false"
+  S3_SERVER_SIDE_ENCRYPTION: ""
+  OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+
+x-rag-environment: &rag-environment
+  RAG_SERVICE_TOKEN: ${RAG_SERVICE_TOKEN}
+  RAG_DATABASE_URL: ${RAG_DATABASE_URL:?Set RAG_DATABASE_URL in deploy/.env}
+  NVIDIA_API_KEY: ${NVIDIA_API_KEY}
+  NEO4J_URI: ${NEO4J_URI:?Set NEO4J_URI in deploy/.env}
+  NEO4J_USER: ${NEO4J_USER:-neo4j}
+  NEO4J_PASSWORD: ${NEO4J_PASSWORD:?Set NEO4J_PASSWORD in deploy/.env}
+  RETRIEVAL_MODE: ${RETRIEVAL_MODE:-hybrid_rerank}
+  # Entity extraction for the graph: NVIDIA's OpenAI-compatible endpoint. Must equal the model of the
+  # committed extraction cache, so the demo graph is built without any LLM call.
+  EXTRACTION_MODEL: ${EXTRACTION_MODEL:-openai:nvidia/nemotron-3.5-super-vl-120b-a12b}
+  EXTRACTION_BASE_URL: ${EXTRACTION_BASE_URL:-https://integrate.api.nvidia.com/v1}
+  GRAPH_BUILD_ON_INGEST: ${GRAPH_BUILD_ON_INGEST:-true}
+  OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+
+services:
+  # Release step: applies pending migrations of the app database, then exits (deploy.sh runs it).
+  migrate:
+    image: *migrate-image
+    profiles: ["release"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+    volumes:
+      - ./certs:/certs:ro
+    logging: *logging
+    restart: "no"
+
+  web:
+    image: *web-image
+    environment: *app-environment
+    volumes:
+      - ./certs:/certs:ro
+    depends_on:
+      rag:
+        condition: service_healthy
+    mem_limit: 1g
+    logging: *logging
+    restart: unless-stopped
+    # No published port: only Caddy reaches the app.
+
+  rag:
+    image: *rag-image
+    environment: *rag-environment
+    volumes:
+      - ./certs:/certs:ro
+    mem_limit: 768m
+    logging: *logging
+    restart: unless-stopped
+
+  # Background jobs of the retrieval service (graph builds, knowledge ingest, cache purge).
+  rag-worker:
+    image: *rag-image
+    command: ["python", "-m", "scripts.worker"]
+    environment: *rag-environment
+    volumes:
+      - ./certs:/certs:ro
+    healthcheck:
+      disable: true
+    depends_on:
+      rag:
+        condition: service_healthy
+    mem_limit: 512m
+    logging: *logging
+    restart: unless-stopped
+
+  # HTTPS (Let's Encrypt, renewed automatically), security headers, optional site password.
+  caddy:
+    image: caddy:2.10
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN}
+      # "password" (default): one shared login in front of the whole site. "public": none.
+      SITE_ACCESS: ${SITE_ACCESS:-password}
+      SITE_USER: ${SITE_USER:-nvidia}
+      SITE_PASSWORD_HASH: ${SITE_PASSWORD_HASH:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+    mem_limit: 128m
+    logging: *logging
+    restart: unless-stopped
+
+  # Maintenance tools (the build image: Prisma seed, tsx scripts). Run by seed-demo.sh only.
+  tools:
+    image: *tools-image
+    profiles: ["ops"]
+    environment: *app-environment
+    volumes:
+      - ./certs:/certs:ro
+    depends_on:
+      rag:
+        condition: service_healthy
+    mem_limit: 1g
+    logging: *logging
+    restart: "no"
+
+  # One-off commands of the retrieval service (knowledge ingest, cache load, graph build). seed-demo.sh only.
+  rag-ops:
+    image: *rag-image
+    profiles: ["ops"]
+    environment: *rag-environment
+    volumes:
+      - ./certs:/certs:ro
+    healthcheck:
+      disable: true
+    mem_limit: 512m
+    logging: *logging
+    restart: "no"
+
+volumes:
+  caddy-data:
+  caddy-config:

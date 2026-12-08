@@ -5,5 +5,11 @@
 .mypy_cache
 .env
 tests
-evals
 contract
+data/distill
+# Evals stay out of the image, except the extraction cache the Dockerfile copies.
+evals/*
+!evals/fixtures
+evals/fixtures/documents.jsonl
+Handout*.md
+handout*.md

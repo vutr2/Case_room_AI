@@ -65,7 +65,7 @@ ignore = ["S101"]  # assert is how pytest works
 
 [tool.mypy]
 python_version = "3.12"
-files = ["app", "tests", "evals", "distill", "scripts/generate_synthetic_notes.py", "scripts/reembed.py"]
+files = ["app", "tests", "evals", "distill", "scripts/generate_synthetic_notes.py", "scripts/reembed.py", "scripts/load_extraction_cache.py", "scripts/reset_case_index.py"]
 plugins = ["pydantic.mypy"]
 disallow_untyped_defs = true      # every function, method, fixture and test is annotated
 disallow_incomplete_defs = true

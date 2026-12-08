@@ -4,7 +4,7 @@ Clinical Case Room runs as **one long-running Node.js container** next to Postgr
 
 > This software is not a medical device. Real patient data requires your own legal, privacy and clinical-safety assessment first (see [SECURITY.md](../SECURITY.md)). Everything below assumes synthetic data.
 
-**Step-by-step production demo on DigitalOcean** (Droplet, Managed PostgreSQL, Spaces, Neo4j AuraDB, NVIDIA API, release by GitHub Actions): [DEPLOY_DIGITALOCEAN.md](DEPLOY_DIGITALOCEAN.md), with its files in [deploy/](../deploy/).
+**Step-by-step production demo on one free cloud VM** (Oracle Cloud Always Free; PostgreSQL + pgvector, Neo4j, Caddy on the VM; NVIDIA API; release by GitHub Actions): [DEPLOY_FREE.md](DEPLOY_FREE.md), with its files in [deploy/](../deploy/).
 
 ## Images
 

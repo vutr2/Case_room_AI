@@ -1,5 +1,5 @@
 # Case Room RAG service image: the API (default command) and, with another command, the job worker
-# and the maintenance scripts. Deployment: deploy/docker-compose.yml, docs/DEPLOY_DIGITALOCEAN.md.
+# and the maintenance scripts. Deployment: deploy/docker-compose.yml, docs/DEPLOY_FREE.md.
 #
 #   docker build -t case-room-rag services/rag
 #   docker run ... case-room-rag                                    # API on :8000

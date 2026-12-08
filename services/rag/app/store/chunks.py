@@ -27,6 +27,9 @@ SCHEMA_FILES = (
     Path(__file__).parent / "jobs.sql",
     Path(__file__).parent / "index_meta.sql",
 )
+# Key of the transaction-level advisory lock that ensure_schema holds while it creates the tables.
+# Any constant works, as long as nothing else in the database uses it.
+SCHEMA_LOCK_KEY = 7_419_301
 
 logger = logging.getLogger(__name__)
 
@@ -66,8 +69,14 @@ def ensure_schema(conn: Connection) -> None:
     """Create the pgvector extension and every table of SCHEMA_FILES if missing.
 
     The tables: chunks, semantic cache, jobs and index_meta.
+
+    Safe when several processes start at once (the uvicorn workers of one server): each takes the
+    same advisory lock first, so they run one after another. Without it, two `CREATE ... IF NOT
+    EXISTS` on an empty database can both find the object missing, and the second fails with a
+    UniqueViolation. The lock is released when the transaction ends.
     """
     with conn.transaction():
+        conn.execute("SELECT pg_advisory_xact_lock(%s)", (SCHEMA_LOCK_KEY,))
         # Bytes, not str: psycopg types `query` as LiteralString (a guard against SQL built from
         # user input), and a str read from a file is not one. The files are ours, in the repo.
         for path in SCHEMA_FILES:

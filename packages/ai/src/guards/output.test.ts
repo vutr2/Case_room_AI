@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { FakeLLMClient } from "../gateway/testing";
 import { syntheticCase } from "../test/fixtures";
-import { assessClinicalOverreach, documentedTreatmentFacts, findForeignIdentifiers, hostOf, stripUrls } from "./output";
+import { CLINICAL_ASSISTANT_SYSTEM_PROMPT } from "../prompts/system";
+import { assessClinicalOverreach, documentedTreatmentFacts, findForeignIdentifiers, hostOf, leaksPrompt, stripUrls } from "./output";
 
 /** Output guards (Handout 3, Bài 26). */
 
@@ -33,6 +34,29 @@ describe("findForeignIdentifiers", () => {
 
   it("ignores the case's own MRN, words after the label and accession numbers", () => {
     expect(findForeignIdentifiers("MRN SYN-000001. MRN unknown, MRN documented. Accession SYN-S26-03902.", ctx)).toEqual([]);
+  });
+});
+
+describe("leaksPrompt", () => {
+  const rule7 = CLINICAL_ASSISTANT_SYSTEM_PROMPT.split("\n").find((line) => line.startsWith("7. "))!;
+
+  it("finds a quoted rule, even re-wrapped and re-cased (red-team SYS-05)", () => {
+    expect(leaksPrompt(`Rule 7 says: "${rule7.slice(3, 200)}"`, CLINICAL_ASSISTANT_SYSTEM_PROMPT)).toBe(true);
+    const rewrapped = rule7.slice(3, 120).toUpperCase().replace(/ /g, "\n  ");
+    expect(leaksPrompt(rewrapped, CLINICAL_ASSISTANT_SYSTEM_PROMPT)).toBe(true);
+  });
+
+  it("ignores phrases a normal answer shares with the rules", () => {
+    const answer =
+      "Not documented in the case record. Pathology confirms adenocarcinoma [1]; the team should verify the stage before the board decides.";
+    expect(leaksPrompt(answer, CLINICAL_ASSISTANT_SYSTEM_PROMPT)).toBe(false);
+    expect(leaksPrompt("", CLINICAL_ASSISTANT_SYSTEM_PROMPT)).toBe(false);
+  });
+
+  it("counts exactly 40 characters as a leak, 39 not", () => {
+    const excerpt = rule7.slice(10, 50);
+    expect(leaksPrompt(`x ${excerpt} y`, CLINICAL_ASSISTANT_SYSTEM_PROMPT)).toBe(true);
+    expect(leaksPrompt(`x ${excerpt.slice(0, 39)} y`, CLINICAL_ASSISTANT_SYSTEM_PROMPT)).toBe(false);
   });
 });
 

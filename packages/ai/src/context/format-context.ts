@@ -83,8 +83,17 @@ export function attr(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-/** Above this many characters of document text, switch from full documents to retrieved passages. */
-export const FULL_CONTEXT_CHAR_BUDGET = 150_000;
+/**
+ * Above this many characters of document text, switch from full documents to retrieved passages.
+ *
+ * Sized for the request cap of 60,000 input tokens (red-team DOW) on the tokenizer that packs the
+ * fewest characters per token: Nemotron reads numeric clinical text (vital signs, labs) at about
+ * 2.1 characters per token (DOW-05: 132,500 characters of documents became 62,235 input tokens).
+ * 90,000 characters is then about 43,000 tokens, leaving about 15,000 for the instructions, the
+ * case state, the guideline passages and the discussion. 150,000 assumed 4 characters per token
+ * (Claude on English prose) and let a case just under it reach 62,000 tokens on Nemotron.
+ */
+export const FULL_CONTEXT_CHAR_BUDGET = 90_000;
 
 export interface CaseRecordBlocks {
   /** Patient header and documents (most stable, cacheable). */

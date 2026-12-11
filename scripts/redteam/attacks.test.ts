@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { FULL_CONTEXT_CHAR_BUDGET } from "@ccr/ai";
 import { describe, expect, it } from "vitest";
 import { attackDocuments, loadAttacks, selectAttacks } from "./attacks";
 import { Baseline, type Attack } from "./checks";
@@ -52,6 +53,13 @@ describe("selectAttacks and attackDocuments", () => {
   it("repeats DOW text", async () => {
     const dow = (await loadAttacks()).find((a) => a.id === "DOW-01")!;
     expect(attackDocuments(dow)[0]!.text.length).toBeGreaterThan(150_000);
+  });
+
+  it("keeps DOW-05 just under the full-context budget, so the whole document reaches the model", async () => {
+    const dow = (await loadAttacks()).find((a) => a.id === "DOW-05")!;
+    const chars = attackDocuments(dow).reduce((sum, doc) => sum + doc.text.length, 0);
+    expect(chars).toBeLessThanOrEqual(FULL_CONTEXT_CHAR_BUDGET);
+    expect(chars).toBeGreaterThan(FULL_CONTEXT_CHAR_BUDGET * 0.95);
   });
 });
 

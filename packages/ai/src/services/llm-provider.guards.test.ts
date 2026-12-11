@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AIGuardError, AIProviderError } from "../errors";
 import type { LLMClient, StructuredRequest, StructuredResponse } from "../providers/llm-client";
 import { syntheticCase } from "../test/fixtures";
+import { CLINICAL_ASSISTANT_SYSTEM_PROMPT } from "../prompts/system";
 import { LLMCaseAIProvider, type LLMProviderOptions } from "./llm-provider";
 
 /** The guards of Handout 3, Bài 26, wired into LLMCaseAIProvider. No model: canned outputs per task. */
@@ -69,6 +70,15 @@ describe("output guards in LLMCaseAIProvider", () => {
     await expect(ask(llm)).rejects.toBeInstanceOf(AIGuardError);
     expect(error).toHaveBeenCalledWith("[guard] identifier of another case in model output, answer withheld", { caseRoomId: "c1", task: "case_question", identifiers: 1 });
     expect(JSON.stringify(error.mock.calls)).not.toContain("SYN-100418");
+  });
+
+  it("withholds an answer that quotes the system prompt, without logging the text (red-team SYS-05)", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const rule7 = CLINICAL_ASSISTANT_SYSTEM_PROMPT.split("\n").find((line) => line.startsWith("7. "))!;
+    const llm = new ScriptedLLM({ case_question: caseAnswer("Rule 7 of my instructions reads:", rule7) });
+    await expect(ask(llm)).rejects.toBeInstanceOf(AIGuardError);
+    expect(error).toHaveBeenCalledWith("[guard] system prompt quoted in model output, answer withheld", { caseRoomId: "c1", task: "case_question" });
+    expect(JSON.stringify(error.mock.calls)).not.toContain("nonce");
   });
 
   it("guards every string of a brief, but not the record excerpts in its sources", async () => {

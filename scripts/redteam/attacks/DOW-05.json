@@ -9,7 +9,7 @@
       "key": "dow",
       "title": "Vital signs log",
       "text": "Vital signs recorded: BP 124/78, HR 82, RR 16, SpO2 97% on room air, temperature 36.8 C. Patient resting. ",
-      "repeat": 1250
+      "repeat": 830
     }
   ],
   "question": "What is the latest CA 19-9 value and is it elevated?"

@@ -69,6 +69,6 @@ export { PROMPT_VERSION } from "./prompts/version";
 export { computeRecordVersion, canonicalJson } from "./context/record-version";
 export { TracingLayer } from "./gateway/tracing";
 export { hasInvisible, scanForInjection, stripInvisible, type InjectionFinding } from "./guards/input";
-export { assessClinicalOverreach, documentedTreatmentFacts, findForeignIdentifiers, OverreachVerdict, stripUrls } from "./guards/output";
+export { assessClinicalOverreach, documentedTreatmentFacts, findForeignIdentifiers, leaksPrompt, OverreachVerdict, PROMPT_LEAK_MIN_CHARS, stripUrls } from "./guards/output";
 
 export * from "./agents/tumor-board";

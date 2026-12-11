@@ -6,7 +6,7 @@ import { computeRecordVersion } from "../context/record-version";
 import { SourceRegistry } from "../context/source-registry";
 import { AIGuardError, AIOutputError } from "../errors";
 import { scanForInjection } from "../guards/input";
-import { assessClinicalOverreach, findForeignIdentifiers, stripUrls } from "../guards/output";
+import { assessClinicalOverreach, findForeignIdentifiers, leaksPrompt, stripUrls } from "../guards/output";
 import type { MemoryFacts } from "../memory/merge";
 import { CLINICAL_ASSISTANT_SYSTEM_PROMPT } from "../prompts/system";
 import { PROMPT_VERSION } from "../prompts/version";
@@ -163,15 +163,19 @@ export class LLMCaseAIProvider implements CaseAIProvider {
   }
 
   /**
-   * The output guards on one string the model wrote (Bài 26): an identifier of another case
-   * withholds the whole output (AIGuardError, logged loudly with counts only); links to hosts not
-   * allowed are removed (logged with the count).
+   * The output guards on one string the model wrote (Bài 26): an identifier of another case or a
+   * verbatim excerpt of the system prompt withholds the whole output (AIGuardError, logged loudly
+   * with counts only); links to hosts not allowed are removed (logged with the count).
    */
   private guardText(ctx: CaseContext, task: string, text: string): string {
     const foreign = findForeignIdentifiers(text, ctx);
     if (foreign.length > 0) {
       console.error("[guard] identifier of another case in model output, answer withheld", { caseRoomId: ctx.caseRoom.id, task, identifiers: foreign.length });
       throw new AIGuardError(`${task}: ${foreign.length} identifier(s) of another case in the model output`);
+    }
+    if (leaksPrompt(text, CLINICAL_ASSISTANT_SYSTEM_PROMPT)) {
+      console.error("[guard] system prompt quoted in model output, answer withheld", { caseRoomId: ctx.caseRoom.id, task });
+      throw new AIGuardError(`${task}: the model output quotes the system prompt`);
     }
     const stripped = stripUrls(text, this.options.allowedUrlHosts ?? new Set());
     if (stripped.removed > 0) console.warn("[guard] links removed from model output", { caseRoomId: ctx.caseRoom.id, task, removed: stripped.removed });

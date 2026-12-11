@@ -1,17 +1,19 @@
 """Resources: lazy, thread-safe creation of the pool and the models (Handout 1, Bài 0).
 
-Most tests replace ConnectionPool, ensure_schema, the model guard and the embedder class with fakes,
-so they need neither Postgres nor a real model. Only the last test, marked `db`,
-opens a real pool.
+Most tests replace psycopg.connect, ConnectionPool, ensure_schema, the model guard and the embedder
+class with fakes, so they need neither Postgres nor a real model. The tests marked `db` open a real
+pool.
 """
 
 import threading
 import time
+import uuid
 from collections.abc import Callable
 from typing import Any, Literal
 
 import psycopg
 import pytest
+from psycopg import sql
 from psycopg.conninfo import make_conninfo
 
 import app.ingest.embeddings as embeddings_module
@@ -68,10 +70,21 @@ class _Borrowed:
         return False
 
 
+class FakeConnection:
+    """Stands in for the plain psycopg connection that pool() opens for ensure_schema."""
+
+    def __enter__(self) -> "FakeConnection":
+        return self
+
+    def __exit__(self, *exc: object) -> Literal[False]:
+        return False
+
+
 @pytest.fixture
 def fake_pool(monkeypatch: pytest.MonkeyPatch) -> list[SlowFakePool]:
-    """Replace ConnectionPool and ensure_schema inside app.resources; returns the created pools."""
+    """Replace connect, ConnectionPool and ensure_schema inside app.resources; returns the created pools."""
     SlowFakePool.created = []
+    monkeypatch.setattr(resources_module.psycopg, "connect", lambda conninfo: FakeConnection())
     monkeypatch.setattr(resources_module, "ConnectionPool", SlowFakePool)
     monkeypatch.setattr(resources_module, "ensure_schema", lambda conn: None)
     monkeypatch.setattr(resources_module, "check_embedding_model", lambda conn, model: None)
@@ -147,7 +160,9 @@ def test_pool_runs_ensure_schema_once_even_with_many_threads(
     call_from_threads(resources.pool)
     resources.pool()
 
-    assert calls == [fake_pool[0]]
+    # Once, on the plain connection opened before the pool (see the db test of a new database).
+    assert len(calls) == 1
+    assert isinstance(calls[0], FakeConnection)
 
 
 def test_pool_without_database_url_raises(fake_pool: list[SlowFakePool]) -> None:
@@ -169,12 +184,13 @@ def test_pool_is_not_kept_when_ensure_schema_fails(
 
     with pytest.raises(psycopg.OperationalError):
         resources.pool()
+    assert fake_pool == []  # the schema comes first: no pool was even opened
 
     # Nothing half-made is cached: the next call tries again from scratch.
     monkeypatch.setattr(resources_module, "ensure_schema", lambda conn: None)
     monkeypatch.setattr(resources_module, "check_embedding_model", lambda conn, model: None)
     pool: object = resources.pool()  # a SlowFakePool at runtime, typed as ConnectionPool
-    assert pool is fake_pool[1]
+    assert pool is fake_pool[0]
 
 
 def test_a_failed_pool_does_not_leave_the_lock_held(fake_pool: list[SlowFakePool]) -> None:
@@ -306,6 +322,32 @@ def test_real_pool_creates_the_chunks_table(db_url: str, db_schema: str) -> None
         resources.close()
 
     assert found is not None
+
+
+@pytest.mark.db
+def test_real_pool_starts_on_a_new_database_without_pgvector(db_url: str) -> None:
+    """The nightly eval's case: a fresh database where no one created the extension yet.
+
+    register_vector, the pool's configure, fails while the `vector` type does not exist, so
+    the schema must be created on a plain connection before the pool opens. Before that fix,
+    every connection failed and pool() raised PoolTimeout after 30 s.
+    """
+    name = f"rag_fresh_{uuid.uuid4().hex[:12]}"
+    with psycopg.connect(db_url, autocommit=True) as admin:
+        admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+    url = make_conninfo(db_url, dbname=name)
+    resources = Resources(make_settings(rag_database_url=url))
+    try:
+        with resources.pool().connection() as conn:
+            extension = conn.execute("SELECT 1 FROM pg_extension WHERE extname = 'vector'").fetchone()
+            table = conn.execute("SELECT to_regclass('public.chunks')").fetchone()
+    finally:
+        resources.close()
+        with psycopg.connect(db_url, autocommit=True) as admin:
+            admin.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(name)))
+
+    assert extension is not None
+    assert table is not None and table[0] == "chunks"
 
 
 # --- with_settings -------------------------------------------------------------------

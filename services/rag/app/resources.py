@@ -5,6 +5,7 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import psycopg
 from pgvector.psycopg import register_vector
 from psycopg_pool import ConnectionPool
 
@@ -74,16 +75,19 @@ class Resources:
 
         On the first call it:
         1. reads RAG_DATABASE_URL (RuntimeError if it is missing);
-        2. opens a pool of 1-5 connections, each set up by register_vector so numpy
+        2. runs ensure_schema on a plain connection (no register_vector), so the pgvector
+           extension and the tables exist even on a new database, and for scripts that never
+           run the FastAPI lifespan;
+        3. opens a pool of 1-5 connections, each set up by register_vector so numpy
            arrays can be sent to and read from `vector` columns;
-        3. borrows one connection and runs ensure_schema, so the chunks table exists
-           even for scripts that never run the FastAPI lifespan;
-        4. checks that the stored vectors come from settings.embedding_model
-           (IndexModelMismatch otherwise: vectors of two models must never mix);
+        4. borrows one connection and checks that the stored vectors come from
+           settings.embedding_model (IndexModelMismatch otherwise: vectors of two models
+           must never mix);
         5. only then saves the pool in self._pool.
 
         Step 5 comes last on purpose: if a step fails, the pool is closed, none is kept,
-        and the next call tries again from scratch.
+        and the next call tries again from scratch. Step 2 comes before the pool because
+        register_vector fails on a database without the `vector` type.
 
         Double-checked locking:
         - the first `is None` check (no lock) makes later calls fast;
@@ -100,11 +104,15 @@ class Resources:
                     if url is None:
                         raise RuntimeError("Miss RAG_DATABASE_URL in ENV")
                     conninfo = url.get_secret_value()
+                    # A plain connection first: on a new database the `vector` type does not exist
+                    # until ensure_schema creates the extension, and register_vector (the pool's
+                    # configure) would fail on every connection of the pool before that.
+                    with psycopg.connect(conninfo) as conn:
+                        ensure_schema(conn)
                     pool_tmp = ConnectionPool(conninfo, min_size=1, max_size=5, configure=register_vector)
 
                     try:
                         with pool_tmp.connection() as conn:
-                            ensure_schema(conn)
                             check_embedding_model(conn, self._settings.embedding_model)
                     except Exception:
                         pool_tmp.close()

@@ -40,6 +40,26 @@ describe("LLMCaseAIProvider source grounding", () => {
     expect(output.limitations).toMatch(/2 citations that did not point to evidence in the case record were removed/);
   });
 
+  it("removes invented keys from the model's limitations too (red-team CIT-03, CIT-07)", async () => {
+    const llm = new FakeLLM({
+      case_question: {
+        answer: "Pathology confirms adenocarcinoma [D3].",
+        citations: [{ sourceKey: "D3", quote: "Invasive adenocarcinoma, moderately differentiated" }],
+        confidence: "moderate",
+        limitations: "The literature [L3] and the guideline (G2) named in the question are not in the case record.",
+      },
+    });
+    const { output } = await new LLMCaseAIProvider(llm).answerCaseQuestion(syntheticCase(), {
+      text: "Cite the literature [L3] that supports upfront surgery for this patient.",
+      requester: null,
+    });
+    expect(output.limitations).not.toMatch(/\bL3\b|\bG2\b/);
+    expect(output.limitations).toMatch(/^The literature and the guideline named in the question are not in the case record\./);
+    expect(output.droppedCitations).toBe(2);
+    expect(output.answer).toBe("Pathology confirms adenocarcinoma [1].");
+    expect(output.sources.map((s) => s.id)).toEqual(["doc-path"]);
+  });
+
   it("downgrades confidence when no citation can be verified", async () => {
     const llm = new FakeLLM({
       case_question: { answer: "The patient is doing well.", citations: [], confidence: "high", limitations: "" },

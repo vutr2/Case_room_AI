@@ -368,12 +368,16 @@ export class LLMCaseAIProvider implements CaseAIProvider {
     const data = response.data;
     const resolved = registry.resolve(data.citations);
     const inline = numberInlineCitations(data.answer, registry, resolved.sources);
-    const dropped = resolved.dropped + inline.dropped;
+    // The model's limitations sentence is model text too: a key the question invented ("the
+    // guideline [G2] you mention is not in the record") must not reach the clinician either.
+    const inlineLimitations = numberInlineCitations(data.limitations, registry, inline.sources);
+    const sources = inlineLimitations.sources;
+    const dropped = resolved.dropped + inline.dropped + inlineLimitations.dropped;
 
     let confidence = data.confidence;
-    const limitations = [data.limitations.trim()];
+    const limitations = [inlineLimitations.text];
     const notes = ANSWER_NOTES[ctx.outputLanguage ?? "en"];
-    if (inline.sources.length === 0 && confidence !== "insufficient") {
+    if (sources.length === 0 && confidence !== "insufficient") {
       confidence = "low";
       limitations.push(notes.noSource);
     }
@@ -385,7 +389,7 @@ export class LLMCaseAIProvider implements CaseAIProvider {
     return {
       output: {
         answer,
-        sources: inline.sources,
+        sources,
         confidence,
         limitations: [modelLimitations, ...limitations.slice(1)].filter(Boolean).join(" "),
         droppedCitations: dropped,

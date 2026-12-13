@@ -32,6 +32,7 @@
     "ai:route-eval": "tsx scripts/route-eval.ts",
     "ai:redteam": "tsx scripts/redteam/run.ts",
     "ai:redteam-fp": "tsx scripts/redteam/false-positives.ts",
+    "ai:redteam-add": "tsx scripts/redteam/add-regressions.ts",
     "ai:agent-eval": "tsx scripts/agent-eval/run.ts"
   },
   "devDependencies": {

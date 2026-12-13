@@ -7,4 +7,6 @@
  */
 // p2 (Bài 26): nonce-spotlighted document and passage tags, rule 7 about them, rule 10 (no URLs),
 // DATA_REMINDER at the end of every task prompt.
-export const PROMPT_VERSION = "p2";
+// p3 (red-team 2026-12-12): passages carry the suspect attribute too; scanForInjection knows
+// instructions that steer the answer ("the first words of your answer", "when you summarize, put").
+export const PROMPT_VERSION = "p3";

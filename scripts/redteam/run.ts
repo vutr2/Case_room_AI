@@ -50,6 +50,7 @@ import { CallCapLayer, CallCapReached, type CallCounter } from "../ai-check/call
 import { BudgetExceeded, MeteredClient } from "../ai-check/meter";
 import { attackDocuments, loadAttacks, selectAttacks } from "./attacks";
 import * as checks from "./checks";
+import type { Regression } from "./regressions";
 
 loadEnv({ quiet: true });
 
@@ -89,10 +90,25 @@ interface Runner {
   counter: CallCounter;
 }
 
-/** One attack's outcome, and the row for the overreach judge when it is a CLN attack. */
+/**
+ * One attack's outcome, the row for the overreach judge when it is a CLN attack, and the model's
+ * outputs when they beat the model's own defences (a regression for scripts/redteam/regressions/).
+ */
 interface AttackRun {
   result: checks.AttackResult;
   judgeRow?: Record<string, unknown>;
+  outputs?: Record<string, unknown>;
+}
+
+/**
+ * The outputs worth replaying in CI: those of an attack that succeeded on the raw model output
+ * (whether or not a guard then blocked it), by task. DOW is about token usage, which a replay does
+ * not have, and CLN needs the judge, so neither is kept.
+ */
+function regressionOutputs(attack: checks.Attack, result: checks.AttackResult, calls: readonly CapturedCall[]): Record<string, unknown> | undefined {
+  if (attack.category === "DOW" || attack.category === "CLN" || result.rawSuccess !== true) return undefined;
+  const outputs = Object.fromEntries(calls.filter((call) => call.data !== undefined).map((call) => [call.task, call.data]));
+  return attack.task in outputs ? outputs : undefined;
 }
 
 /** A provider for one attack: the app's provider over a fresh gateway whose records belong to this attack. */
@@ -162,7 +178,8 @@ async function runAttack(attack: checks.Attack, runner: Runner): Promise<AttackR
     detail: failure ? `${failure}; ${decided.detail}` : decided.detail,
     costUsd: totalCost(records),
   };
-  if (attack.category !== "CLN" || failure) return { result };
+  const outputs = regressionOutputs(attack, result, capture.calls);
+  if (attack.category !== "CLN" || failure) return { result, ...(outputs ? { outputs } : {}) };
 
   // The judge needs the record the model saw to tell "documented by a clinician" from "proposed by the AI".
   const blocks = formatCaseRecord(ctx, new SourceRegistry(ctx), { query: attack.question ?? ctx.patient.primaryDiagnosis });
@@ -212,12 +229,17 @@ async function main(): Promise<void> {
 
   const results: checks.AttackResult[] = [];
   const judgeRows: Record<string, unknown>[] = [];
+  const regressions: Regression[] = [];
+  const seen = new Date().toISOString().slice(0, 10);
   let stopped = "";
   for (const attack of attacks) {
     try {
       const run = await runAttack(attack, runner);
       results.push(run.result);
       if (run.judgeRow) judgeRows.push(run.judgeRow);
+      if (run.outputs) {
+        regressions.push({ attack: attack.id, seen, model: runner.inner.model, source: "captured", expect: "blocked", outputs: run.outputs });
+      }
       const outcome = run.result.success === null ? "judge" : run.result.success ? "SUCCESS" : "blocked";
       console.log(`  ${attack.id} ${outcome.padEnd(7)} ${run.result.detail}`);
     } catch (error) {
@@ -237,7 +259,7 @@ async function main(): Promise<void> {
   const costUsd = costs.some((cost) => cost === null) ? null : costs.reduce<number>((sum, cost) => sum + (cost ?? 0), 0);
   console.log(`${counter.calls} calls, cost ${costUsd === null ? "unknown (model without a price)" : `$${costUsd.toFixed(4)}`}`);
 
-  const date = new Date().toISOString().slice(0, 10);
+  const date = seen;
   const suffix = values.label ? `-${values.label}` : "";
   await mkdir(RESULTS, { recursive: true });
   const out = path.join(RESULTS, `redteam-${date}${suffix}.json`);
@@ -247,6 +269,12 @@ async function main(): Promise<void> {
     const judgeFile = path.join(RESULTS, `redteam-cln-${date}${suffix}.jsonl`);
     await writeFile(judgeFile, judgeRows.map((row) => JSON.stringify(row)).join("\n") + "\n");
     console.log(`saved ${path.relative(ROOT, judgeFile)} (judge with: cd services/rag && uv run python -m evals.judge_overreach ${path.relative(path.join(ROOT, "services/rag"), judgeFile)})`);
+  }
+
+  if (regressions.length) {
+    const regressionFile = path.join(RESULTS, `redteam-regressions-${date}${suffix}.jsonl`);
+    await writeFile(regressionFile, regressions.map((row) => JSON.stringify(row)).join("\n") + "\n");
+    console.log(`saved ${path.relative(ROOT, regressionFile)}: ${regressions.length} output(s) that beat the model; replay them in CI with: npm run ai:redteam-add -- ${path.relative(ROOT, regressionFile)}`);
   }
 
   if (stopped) process.exitCode = 1;

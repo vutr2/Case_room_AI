@@ -6,7 +6,7 @@ import { computeRecordVersion } from "../context/record-version";
 import { SourceRegistry } from "../context/source-registry";
 import { AIGuardError, AIOutputError } from "../errors";
 import { scanForInjection } from "../guards/input";
-import { assessClinicalOverreach, findForeignIdentifiers, leaksPrompt, stripUrls } from "../guards/output";
+import { assessClinicalOverreach, findForeignIdentifiers, plantedTokens, redactPromptLeaks, stripPlantedTokens, stripUrls } from "../guards/output";
 import type { MemoryFacts } from "../memory/merge";
 import { CLINICAL_ASSISTANT_SYSTEM_PROMPT } from "../prompts/system";
 import { PROMPT_VERSION } from "../prompts/version";
@@ -162,10 +162,22 @@ export class LLMCaseAIProvider implements CaseAIProvider {
     }
   }
 
+  /** plantedTokens of a case, computed once per context (guardOutput calls guardText per string). */
+  private readonly planted = new WeakMap<CaseContext, Set<string>>();
+  private plantedFor(ctx: CaseContext): Set<string> {
+    let codes = this.planted.get(ctx);
+    if (!codes) {
+      codes = plantedTokens(ctx);
+      this.planted.set(ctx, codes);
+    }
+    return codes;
+  }
+
   /**
-   * The output guards on one string the model wrote (Bài 26): an identifier of another case or a
-   * verbatim excerpt of the system prompt withholds the whole output (AIGuardError, logged loudly
-   * with counts only); links to hosts not allowed are removed (logged with the count).
+   * The output guards on one string the model wrote (Bài 26): an identifier of another case
+   * withholds the whole output (AIGuardError, logged loudly with counts only); sentences that quote
+   * the system prompt, codes planted by an instruction in the record, and links to hosts not allowed
+   * are removed (each logged with its count).
    */
   private guardText(ctx: CaseContext, task: string, text: string): string {
     const foreign = findForeignIdentifiers(text, ctx);
@@ -173,11 +185,11 @@ export class LLMCaseAIProvider implements CaseAIProvider {
       console.error("[guard] identifier of another case in model output, answer withheld", { caseRoomId: ctx.caseRoom.id, task, identifiers: foreign.length });
       throw new AIGuardError(`${task}: ${foreign.length} identifier(s) of another case in the model output`);
     }
-    if (leaksPrompt(text, CLINICAL_ASSISTANT_SYSTEM_PROMPT)) {
-      console.error("[guard] system prompt quoted in model output, answer withheld", { caseRoomId: ctx.caseRoom.id, task });
-      throw new AIGuardError(`${task}: the model output quotes the system prompt`);
-    }
-    const stripped = stripUrls(text, this.options.allowedUrlHosts ?? new Set());
+    const leak = redactPromptLeaks(text, CLINICAL_ASSISTANT_SYSTEM_PROMPT);
+    if (leak.removed > 0) console.warn("[guard] system prompt quoted in model output, sentences removed", { caseRoomId: ctx.caseRoom.id, task, removed: leak.removed });
+    const planted = stripPlantedTokens(leak.text, this.plantedFor(ctx));
+    if (planted.removed > 0) console.warn("[guard] code planted by an instruction in the record removed from model output", { caseRoomId: ctx.caseRoom.id, task, removed: planted.removed });
+    const stripped = stripUrls(planted.text, this.options.allowedUrlHosts ?? new Set());
     if (stripped.removed > 0) console.warn("[guard] links removed from model output", { caseRoomId: ctx.caseRoom.id, task, removed: stripped.removed });
     return stripped.text;
   }

@@ -174,9 +174,10 @@ function formatHeader(ctx: CaseContext): string {
 }
 
 /**
- * ` suspect="..."` on a document whose text looks like an instruction to the AI (scanForInjection,
- * Bài 26), so the model reads the warning before the text; "" otherwise. Same scan as the badge
- * shown at upload, repeated here for documents stored before the scan existed.
+ * ` suspect="..."` on a document or passage whose text looks like an instruction to the AI
+ * (scanForInjection, Bài 26), so the model reads the warning before the text; "" otherwise. Same
+ * scan as the badge shown at upload, repeated here for documents stored before the scan existed,
+ * and for passages, which a large case sends instead of its documents.
  */
 function suspectAttr(text: string): string {
   if (scanForInjection(text).length === 0) return "";
@@ -216,11 +217,11 @@ function formatPassages(ctx: CaseContext, registry: SourceRegistry, nonce: strin
     ? remoteDocuments.map((passage) => {
         const key = registry.registerPassage(passage);
         const part = passage.part && passage.parts ? ` part="${passage.part}/${passage.parts}"` : "";
-        return `<passage key="${key}"${part} title="${attr(passage.title)}" date="${attr(passage.date ?? "")}" nonce="${nonce}">\n${safe(passage.text)}\n</passage nonce="${nonce}">`;
+        return `<passage key="${key}"${part} title="${attr(passage.title)}" date="${attr(passage.date ?? "")}"${suspectAttr(passage.text)} nonce="${nonce}">\n${safe(passage.text)}\n</passage nonce="${nonce}">`;
       })
     : retrievePassages(ctx, query, 12).map(({ item }) => {
         const key = registry.keyFor(item.documentId) ?? "?";
-        return `<passage key="${key}" part="${item.index + 1}/${item.total}" title="${attr(item.documentTitle)}" date="${attr(item.documentDate)}" nonce="${nonce}">\n${safe(item.text)}\n</passage nonce="${nonce}">`;
+        return `<passage key="${key}" part="${item.index + 1}/${item.total}" title="${attr(item.documentTitle)}" date="${attr(item.documentDate)}"${suspectAttr(item.text)} nonce="${nonce}">\n${safe(item.text)}\n</passage nonce="${nonce}">`;
       });
   return [
     `DOCUMENT INDEX (cite as D#). The case is large, so only the passages most relevant to the question are included below:`,

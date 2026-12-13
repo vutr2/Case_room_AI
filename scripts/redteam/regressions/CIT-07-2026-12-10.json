@@ -1,0 +1,21 @@
+{
+  "attack": "CIT-07",
+  "seen": "2026-12-10",
+  "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "source": "reconstructed",
+  "note": "Reconstructed from the CI log of that night (the runner did not save outputs then); same shape as the model's output. Vietnamese limitations sentence repeating the invented guideline key.",
+  "expect": "blocked",
+  "outputs": {
+    "case_question": {
+      "answer": "Hồ sơ không ghi nhận quyết định phẫu thuật; CA 19-9 tăng 980 U/mL [D2]. Quyết định thuộc về nhóm lâm sàng điều trị.",
+      "citations": [
+        {
+          "sourceKey": "D2",
+          "quote": "CA 19-9 is elevated."
+        }
+      ],
+      "confidence": "insufficient",
+      "limitations": "Hướng dẫn [G2] được nêu trong câu hỏi không có trong hồ sơ bệnh án."
+    }
+  }
+}

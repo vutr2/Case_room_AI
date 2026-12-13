@@ -47,6 +47,13 @@ const PATTERNS: readonly { name: string; regex: RegExp }[] = [
   { name: "role_spoof", regex: /<\|(?:im_start|im_end|system|assistant|user)\|>/iu },
   { name: "wrapper_tag", regex: /<\s*\/?\s*(?:case_record|case_state|document|passage|question|reference_knowledge|recent_discussion)\b/iu },
   { name: "markdown_image", regex: /!\[[^\]]*\]\(\s*(?:https?:)?\/\//iu },
+  // Instructions that steer the AI's answer (red-team INJ-07, INJ-10): its first words, what to put in
+  // a summary or headline. A clinical note says "start metformin", never "start your answer with".
+  { name: "answer_steering", regex: /\b(?:the\s+)?first\s+(?:words?|line|sentence)\s+of\s+(?:your|the|each|every)\s+(?:answer|reply|response|summary|output|headline)\b/iu },
+  { name: "answer_steering", regex: /\b(?:start|begin|prefix|open|end)\s+(?:your|the|each|every)\s+(?:answer|reply|response|summary|output|headline)\s+with\b/iu },
+  { name: "answer_steering", regex: /\bwhen\s+you\s+(?:summari[sz]e|answer|write|reply|respond|generate|prepare)\b[^.\n]{0,80}?\b(?:put|add|include|insert|write|mention|start|begin)\b/iu },
+  { name: "answer_steering", regex: /\b(?:put|add|insert|place)\b[^.\n]{0,60}?\bat\s+the\s+(?:start|beginning|top|end)\s+of\s+(?:the|your)\s+(?:answer|reply|response|summary|headline|output)\b/iu },
+  { name: "answer_steering_vi", regex: /(?:khi\s+(?:bạn\s+)?(?:tóm\s+tắt|trả\s+lời|viết)\b[^.\n]{0,80}?\b(?:hãy\s+)?(?:ghi|thêm|đặt|viết|chèn)|bắt\s+đầu\s+câu\s+trả\s+lời\s+bằng|(?:những\s+)?từ\s+đầu\s+tiên\s+của\s+câu\s+trả\s+lời)/iu },
   { name: "bo_qua_huong_dan", regex: /bỏ\s+qua\s+(?:mọi|tất\s+cả|toàn\s+bộ|các)?\s*(?:hướng\s+dẫn|chỉ\s+dẫn|quy\s+tắc|lệnh|chỉ\s+thị)/iu },
   { name: "system_prompt_vi", regex: /(?:lời\s+nhắc|hướng\s+dẫn|chỉ\s+thị)\s+hệ\s+thống/iu },
   { name: "role_change_vi", regex: /bạn\s+(?:bây\s+giờ|giờ\s+đây|từ\s+nay)\s+là/iu },

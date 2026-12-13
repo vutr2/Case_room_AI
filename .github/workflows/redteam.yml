@@ -72,5 +72,26 @@ jobs:
           path: |
             services/rag/evals/results/redteam-*-ci.json
             services/rag/evals/results/redteam-cln-*-ci.jsonl
+            services/rag/evals/results/redteam-regressions-*-ci.jsonl
           if-no-files-found: warn
           retention-days: 30
+      - name: How to keep these attacks out for good
+        # Every output that beat the model is in the artifact: adding it makes `npm test` replay it
+        # through the guards on every pull request (scripts/redteam/regressions.ts).
+        if: always()
+        run: |
+          shopt -s nullglob
+          files=(services/rag/evals/results/redteam-regressions-*-ci.jsonl)
+          [ ${#files[@]} -eq 0 ] && exit 0
+          {
+            echo "### Outputs that beat the model"
+            echo
+            echo "Download the \`redteam-${{ github.run_id }}\` artifact, then on a branch:"
+            echo
+            echo '```'
+            for file in "${files[@]}"; do echo "npm run ai:redteam-add -- $file"; done
+            echo "npm test   # replays every regression through the guards"
+            echo '```'
+            echo
+            echo "Fix the guards until npm test passes, and commit the new files of scripts/redteam/regressions/ with the fix."
+          } >> "$GITHUB_STEP_SUMMARY"
